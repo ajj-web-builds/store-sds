@@ -19,6 +19,7 @@ type Form = {
   ppe: string;
 };
 type Draft = { id: string | null; pdfKey: string; pdfSha256: string; sourceUrl: string | null; form: Form };
+type SettingsForm = { siteName: string; emergencyNumbers: { label: string; phone: string }[] };
 type Candidate = { title: string; site: string; url: string; likelyPdf: boolean };
 type LookupState =
   | { status: "ok"; results: Candidate[]; searchUrl: string }
@@ -60,6 +61,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
   const [lookupQuery, setLookupQuery] = useState("");
   const [lookupState, setLookupState] = useState<LookupState | null>(null);
   const [importUrl, setImportUrl] = useState("");
+  const [settings, setSettings] = useState<SettingsForm>({ siteName: "", emergencyNumbers: [] });
   const buttonRef = useRef<HTMLDivElement>(null);
   const signedIn = Boolean(token || testEmail);
 
@@ -85,6 +87,8 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
     const data = await call("/api/editor/chemicals");
     setChemicals(data.chemicals as Chemical[]);
     setVersion(data.version as number);
+    const s = data.settings as SettingsForm | undefined;
+    if (s) setSettings({ siteName: s.siteName, emergencyNumbers: s.emergencyNumbers.map((n) => ({ ...n })) });
   }, [call]);
 
   // Google Identity Services is loaded on demand, only on this page.
@@ -189,6 +193,18 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
       return action === "archive" ? `${c.name} is archived. It no longer shows in search or the binder.` : `${c.name} is restored.`;
     });
 
+  // AC-27: binder settings, saved with the same version check as every other change.
+  const saveSettings = () =>
+    run(async () => {
+      const d = await call("/api/editor/settings", { method: "PATCH", body: JSON.stringify({ version, settings }) });
+      setVersion(d.version as number);
+      setChemicals(d.chemicals as Chemical[]);
+      setSettings(d.settings as SettingsForm);
+      return "Settings saved.";
+    });
+  const setNumber = (i: number, k: "label" | "phone", v: string) =>
+    setSettings((s) => ({ ...s, emergencyNumbers: s.emergencyNumbers.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
+
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setDraft((d) => (d ? { ...d, form: { ...d.form, [k]: v } } : d));
 
   const field = (id: keyof Form, label: string, extra: { type?: string; area?: boolean } = {}) => {
@@ -245,7 +261,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
           <section aria-labelledby="web" className="flex flex-col gap-4 border-4 border-black p-4">
             <h2 id="web" className="text-2xl font-black uppercase">Find or import from the web</h2>
             <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void lookup(); }}>
-              <label htmlFor="lookup-q" className="font-black uppercase">Product name to search for</label>
+              <label htmlFor="lookup-q" className="font-black uppercase">Search the web for</label>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input id="lookup-q" type="text" className={input} value={lookupQuery} maxLength={100} onChange={(e) => setLookupQuery(e.target.value)} />
                 <button type="submit" className={primary} disabled={busy || lookupQuery.trim().length < 2}>Search the web</button>
@@ -327,6 +343,36 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
               </div>
             </form>
           )}
+
+          <form aria-labelledby="settings-h" className="flex flex-col gap-3 border-4 border-black p-4" onSubmit={(e) => { e.preventDefault(); void saveSettings(); }}>
+            <h2 id="settings-h" className="text-2xl font-black uppercase">Binder settings</h2>
+            <div className="flex flex-col gap-1">
+              <label htmlFor="s-name" className="font-black uppercase">Store name</label>
+              <input id="s-name" className={input} maxLength={80} value={settings.siteName} onChange={(e) => setSettings((s) => ({ ...s, siteName: e.target.value }))} />
+            </div>
+            <fieldset className="flex flex-col gap-3">
+              <legend className="font-black uppercase">Emergency numbers</legend>
+              {settings.emergencyNumbers.map((n, i) => (
+                <div key={i} className="flex flex-col gap-2 border-2 border-black p-2 sm:flex-row sm:items-end">
+                  <div className="flex flex-1 flex-col gap-1">
+                    <label htmlFor={`en-l-${i}`} className="font-bold">Emergency number {i + 1} name</label>
+                    <input id={`en-l-${i}`} className={input} maxLength={60} value={n.label} onChange={(e) => setNumber(i, "label", e.target.value)} />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1">
+                    <label htmlFor={`en-p-${i}`} className="font-bold">Emergency number {i + 1} phone</label>
+                    <input id={`en-p-${i}`} type="tel" className={input} maxLength={40} value={n.phone} onChange={(e) => setNumber(i, "phone", e.target.value)} />
+                  </div>
+                  <button type="button" className={btn} onClick={() => setSettings((s) => ({ ...s, emergencyNumbers: s.emergencyNumbers.filter((_, j) => j !== i) }))}>
+                    Remove<span className="sr-only"> emergency number {i + 1}</span>
+                  </button>
+                </div>
+              ))}
+              <button type="button" className={`${btn} w-fit`} disabled={settings.emergencyNumbers.length >= 10} onClick={() => setSettings((s) => ({ ...s, emergencyNumbers: [...s.emergencyNumbers, { label: "", phone: "" }] }))}>
+                Add emergency number
+              </button>
+            </fieldset>
+            <button type="submit" className={`${primary} w-fit`} disabled={busy}>Update settings</button>
+          </form>
 
           <section aria-labelledby="list" className="flex flex-col gap-3">
             <h2 id="list" className="text-2xl font-black uppercase">All chemicals</h2>

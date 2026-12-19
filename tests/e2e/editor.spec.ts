@@ -93,3 +93,125 @@ test("AC-19, AC-20: upload, review suggestions, save, archive and restore", asyn
   await page.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: /Archive/ }).click();
   await expect(page.getByRole("status")).toContainText("archived");
 });
+
+const signIn = async (page: import("@playwright/test").Page) => {
+  await page.goto("/editor");
+  await page.getByRole("button", { name: "Test sign-in" }).click();
+};
+
+test("AC-17: lookup, import-url and settings routes reject requests without editor auth", async ({ request }) => {
+  expect((await request.post("/api/editor/lookup", { data: { query: "bleach" } })).status()).toBe(401);
+  expect((await request.post("/api/editor/import-url", { data: { url: "https://example.com/a.pdf" } })).status()).toBe(401);
+  expect((await request.patch("/api/editor/settings", { data: {} })).status()).toBe(401);
+});
+
+test("AC-23: web lookup lists candidates with a PDF marker (mocked search) and imports a pick", async ({ page }) => {
+  await page.route("**/api/editor/lookup", (route) =>
+    route.fulfill({
+      json: {
+        status: "ok",
+        searchUrl: "https://duckduckgo.com/?q=x",
+        results: [{ title: "Bleach SDS", site: "vendor.example", url: "https://vendor.example/bleach.pdf", likelyPdf: true }],
+      },
+    }),
+  );
+  let imported = "";
+  await page.route("**/api/editor/import-url", (route) => {
+    imported = route.request().postDataJSON().url;
+    return route.fulfill({
+      json: { pdfKey: "mock.pdf", pdfSha256: "a".repeat(64), sourceUrl: imported, suggestions: { name: "Imported Bleach", manufacturer: "Vendor", signalWord: "DANGER", pictograms: ["GHS05"], hazardStatements: [] } },
+    });
+  });
+  await signIn(page);
+  await page.getByLabel("Search the web for").fill("bleach");
+  await page.getByRole("button", { name: "Search the web" }).click();
+  const results = page.getByRole("list", { name: "Search results" });
+  await expect(results).toContainText("vendor.example");
+  await expect(results).toContainText("PDF");
+  // AC-25: importing shows an editable preview; nothing is saved until Save.
+  await results.getByRole("button", { name: /Import/ }).click();
+  expect(imported).toBe("https://vendor.example/bleach.pdf");
+  await expect(page.getByLabel("Product name")).toHaveValue("Imported Bleach");
+  await expect(page.getByRole("heading", { name: "Review details" })).toBeVisible();
+});
+
+test("AC-23: when web search is unavailable the editor sees a notice, the paste box and an Open web search link", async ({ page }) => {
+  await page.route("**/api/editor/lookup", (route) =>
+    route.fulfill({ json: { status: "unavailable", reason: "challenge", searchUrl: "https://duckduckgo.com/?q=bleach%20safety%20data%20sheet" } }),
+  );
+  await signIn(page);
+  await page.getByLabel("Search the web for").fill("bleach");
+  await page.getByRole("button", { name: "Search the web" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "unavailable right now" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open web search" })).toHaveAttribute("href", /duckduckgo\.com/);
+  await expect(page.getByLabel(/paste a link to the PDF/i)).toBeVisible();
+});
+
+test("AC-24, AC-25: pasting a private or non-https address is refused in plain English and saves nothing", async ({ page }) => {
+  await signIn(page);
+  const paste = page.getByLabel(/paste a link to the PDF/i);
+  await paste.fill("https://127.0.0.1/a.pdf");
+  await page.getByRole("button", { name: "Import PDF" }).click();
+  await expect(page.getByRole("status")).toContainText("private or restricted");
+  await paste.fill("http://example.com/a.pdf");
+  await page.getByRole("button", { name: "Import PDF" }).click();
+  await expect(page.getByRole("status")).toContainText("https://");
+  await expect(page.getByRole("heading", { name: "Review details" })).toHaveCount(0);
+});
+
+test("AC-27: settings update the home page, chemical page and /qr poster, then are restored", async ({ page }, info) => {
+  // The catalog is shared by both projects on one server, so only one project edits settings.
+  test.skip(info.project.name !== "desktop", "settings are shared state; run once");
+  const name = `E2E Store ${Date.now()}`;
+  await signIn(page);
+  await expect(page.getByLabel("Store name")).not.toHaveValue("");
+  const original = {
+    name: await page.getByLabel("Store name").inputValue(),
+    count: await page.getByLabel(/Emergency number \d+ name/).count(),
+  };
+  const submit = async (siteName: string, extra: boolean) => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await page.reload();
+      await page.getByRole("button", { name: "Test sign-in" }).click();
+      await expect(page.getByLabel("Store name")).not.toHaveValue("");
+      await page.getByLabel("Store name").fill(siteName);
+      if (extra) {
+        await page.getByRole("button", { name: "Add emergency number" }).click();
+        const n = await page.getByLabel(/Emergency number \d+ name/).count();
+        await page.getByLabel(`Emergency number ${n} name`).fill("E2E Line");
+        await page.getByLabel(`Emergency number ${n} phone`).fill("1-800-555-0199");
+      }
+      await page.getByRole("button", { name: "Update settings" }).click();
+      const status = page.getByRole("status");
+      await expect(status).not.toBeEmpty();
+      if ((await status.textContent())?.includes("Settings saved")) return;
+    }
+    throw new Error("Could not save settings after retries");
+  };
+  try {
+    await submit(name, true);
+    await page.goto("/");
+    await expect(page.getByTestId("site-name")).toHaveText(name);
+    await expect(page.getByTestId("emergency-numbers")).toContainText("E2E Line 1-800-555-0199");
+    await page.goto("/chemicals/sample-bleach-sanitizer");
+    await expect(page.getByRole("heading", { name: new RegExp(name) })).toBeVisible();
+    await expect(page.getByTestId("emergency-numbers")).toContainText("E2E Line: 1-800-555-0199");
+    await page.goto("/qr");
+    await expect(page.getByTestId("poster-site-name")).toHaveText(name);
+    await expect(page.getByText("E2E Line: 1-800-555-0199")).toBeVisible();
+  } finally {
+    // Restore: original name and remove the temporary emergency number (it is the last row).
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await page.goto("/editor");
+      await page.getByRole("button", { name: "Test sign-in" }).click();
+      await expect(page.getByLabel("Store name")).not.toHaveValue("");
+      await page.getByLabel("Store name").fill(original.name);
+      while ((await page.getByLabel(/Emergency number \d+ name/).count()) > original.count) {
+        await page.getByRole("button", { name: /Remove emergency number/ }).last().click();
+      }
+      await page.getByRole("button", { name: "Update settings" }).click();
+      await expect(page.getByRole("status")).not.toBeEmpty();
+      if ((await page.getByRole("status").textContent())?.includes("Settings saved")) break;
+    }
+  }
+});

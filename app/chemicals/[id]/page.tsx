@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PrintPdfButton } from "@/components/PrintPdfButton";
 import { Pictogram } from "@/components/Pictogram";
 import { SignalBadge } from "@/components/SignalBadge";
-import { getChemical } from "@/lib/storage";
+import { getCatalog, getChemical } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function ChemicalPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const c = await getChemical(id);
+  const [c, catalog] = await Promise.all([getChemical(id), getCatalog()]);
+  const { siteName, emergencyNumbers } = catalog.settings;
   if (!c) {
     return (
       <div className="flex flex-col gap-4">
@@ -61,6 +62,10 @@ export default async function ChemicalPage({ params }: { params: Promise<{ id: s
         <ul className="list-disc pl-6">{c.hazardStatements.length ? c.hazardStatements.map((h) => <li key={h}>{h}</li>) : <li>None listed</li>}</ul>
         <h3 className="mt-4 text-xl font-black uppercase">First aid</h3>
         <p>{c.firstAid || "Not listed"}</p>
+        <h3 className="mt-4 text-xl font-black uppercase">Emergency numbers · {siteName}</h3>
+        <ul data-testid="emergency-numbers">
+          {emergencyNumbers.length ? emergencyNumbers.map((n) => <li key={`${n.label}-${n.phone}`}>{n.label}: {n.phone}</li>) : <li>None listed</li>}
+        </ul>
       </section>
       <section aria-labelledby="preview" className="no-print hidden lg:block">
         <h2 id="preview" className="mb-2 text-2xl font-black uppercase">PDF preview</h2>
