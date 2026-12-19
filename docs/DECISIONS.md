@@ -2,6 +2,13 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
+## ADR-0010: Phase 2 dependencies and write-path choices
+- **Date:** 2026-12-19
+- **Status:** Accepted
+- **Context:** Phase 2 needs server-side Google ID token verification, PDF text extraction and safe writes (AC-15 to AC-22).
+- **Decision:** Add `jose` (JWKS signature, `aud`, `iss`, `exp` checks via `createRemoteJWKSet`; small, no native code) and `pdfjs-dist` (loaded from `pdfjs-dist/legacy/build/pdf.mjs`, first 8 pages only, 15 s timeout, never throws; kept external to the bundle and traced for the upload route). `qrcode` and `@types/qrcode` are installed for Phase 3 and unused until then. Catalog writes use an integer `version` check (read, compare, write; serialized per process for local files). Vercel Blob has no atomic compare-and-set in our usage, so the Blob check narrows the lost-update window but cannot close it fully; acceptable for a handful of editors. `SDS_DATA_DIR` optionally moves the local data folder (used by Playwright so tests never touch `.data/`). Test-only editor auth (`SDS_E2E_AUTH=1`, header `x-sds-e2e-editor`) is read only when neither `VERCEL` nor `VERCEL_ENV` is set.
+- **Consequences:** The Google client ID is public by design; no secret is stored. Extraction is best-effort, so editors always review the suggestions before saving. Uploaded PDFs are stored when uploaded; an upload that is never saved leaves an unlisted PDF in storage.
+
 ## ADR-0009: CSP allows inline scripts and styles for Next.js
 - **Date:** 2026-12-19
 - **Status:** Accepted
