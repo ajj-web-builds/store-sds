@@ -2,15 +2,17 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-// AC-12: self only. Next.js needs inline bootstrap scripts and Tailwind/React inline styles.
+// AC-12 / AC-22: self plus the Google sign-in origin only. The GIS script is added on demand on /editor.
+// Next.js needs inline bootstrap scripts and Tailwind/React inline styles.
+const GOOGLE = "https://accounts.google.com";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  `script-src 'self' 'unsafe-inline' ${GOOGLE}${isDev ? " 'unsafe-eval'" : ""}`,
+  `style-src 'self' 'unsafe-inline' ${GOOGLE}`,
+  `img-src 'self' data: ${GOOGLE}`,
   "font-src 'self'",
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
-  "frame-src 'self'",
+  `connect-src 'self' ${GOOGLE}${isDev ? " ws:" : ""}`,
+  `frame-src 'self' ${GOOGLE}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

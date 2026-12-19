@@ -31,7 +31,9 @@ test("AC-12: CSP is self-only and the page loads no third-party hosts", async ({
   const res = await page.goto("/");
   const csp = res?.headers()["content-security-policy"] ?? "";
   expect(csp).toContain("default-src 'self'");
-  expect(csp).not.toMatch(/https?:\/\//);
+  // AC-22: the only external origin allowed is Google sign-in.
+  const origins = new Set(csp.match(/https?:\/\/[^\s;]+/g) ?? []);
+  expect([...origins]).toEqual(["https://accounts.google.com"]);
   expect([...hosts]).toEqual(["localhost:3000"]);
 });
 
