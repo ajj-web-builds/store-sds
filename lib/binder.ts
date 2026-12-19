@@ -42,8 +42,19 @@ export async function buildBinder(
     }
   }
 
+  const numbers = catalog.settings.emergencyNumbers.length ? catalog.settings.emergencyNumbers : [{ label: "Poison Control (US)", phone: "1-800-222-1222" }];
+  // Emergency numbers start at this y on the cover; extra numbers continue on added cover pages.
+  const COVER_NUMBERS_Y = H - 384;
+  const CONT_Y = H - 90;
+  const BOTTOM = 60;
+  const ROW = 26;
+  const firstCap = Math.floor((COVER_NUMBERS_Y - BOTTOM) / ROW) + 1;
+  const contCap = Math.floor((CONT_Y - BOTTOM) / ROW) + 1;
+  const extra = Math.max(0, numbers.length - firstCap);
+  const coverPages = 1 + Math.ceil(extra / contCap);
+
   const tocPages = Math.max(1, Math.ceil(loaded.length / ROWS_PER_PAGE));
-  let next = 1 + tocPages + 1; // cover + TOC pages, then 1-based first SDS page
+  let next = coverPages + tocPages + 1; // cover pages + TOC pages, then 1-based first SDS page
   const toc: TocEntry[] = loaded.map(({ c, doc }) => {
     const entry = { chemical: c, startPage: next, pageCount: doc.getPageCount() };
     next += entry.pageCount;
@@ -63,24 +74,31 @@ export async function buildBinder(
   cover.drawText("Safety Data Sheet Binder", { x: M, y: H - 120, size: 34, font: bold, color: rgb(1, 0.84, 0) });
   cover.drawText(fit(catalog.settings.siteName, bold, 22, W - 2 * M), { x: M, y: H - 170, size: 22, font: bold, color: rgb(1, 1, 1) });
   let y = H - 290;
+  let current = cover;
   const line = (label: string, value: string) => {
-    cover.drawText(label, { x: M, y, size: 12, font: bold });
-    cover.drawText(fit(value, font, 14, W - 2 * M - 150), { x: M + 150, y, size: 14, font });
-    y -= 26;
+    current.drawText(label, { x: M, y, size: 12, font: bold });
+    current.drawText(fit(value, font, 14, W - 2 * M - 150), { x: M + 150, y, size: 14, font });
+    y -= ROW;
   };
   line("Generated", now.toISOString().slice(0, 10));
   line("Chemicals", String(loaded.length));
   y -= 14;
   cover.drawText("Emergency numbers", { x: M, y, size: 18, font: bold });
   y -= 28;
-  const numbers = catalog.settings.emergencyNumbers.length ? catalog.settings.emergencyNumbers : [{ label: "Poison Control (US)", phone: "1-800-222-1222" }];
-  for (const n of numbers.slice(0, 8)) line(fit(n.label, bold, 12, 140), n.phone);
-
-  // TOC
   const header = (page: PDFPage, title: string) => {
     page.drawRectangle({ x: 0, y: H - 50, width: W, height: 50, color: rgb(0, 0, 0) });
     page.drawText(title, { x: M, y: H - 33, size: 18, font: bold, color: rgb(1, 0.84, 0) });
   };
+  for (const n of numbers) {
+    if (y < BOTTOM) {
+      current = out.addPage([W, H]);
+      header(current, "Emergency numbers (continued)");
+      y = CONT_Y;
+    }
+    line(fit(n.label, bold, 12, 140), n.phone);
+  }
+
+  // TOC
   for (let p = 0; p < tocPages; p++) {
     const page = out.addPage([W, H]);
     header(page, p === 0 ? "Table of contents" : "Table of contents (continued)");

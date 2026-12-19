@@ -29,6 +29,26 @@ describe("binder", () => {
     expect(big.toc[0].startPage).toBe(4); // cover + 2 TOC pages + 1
   });
 
+  it("AC-27: all 10 configured emergency numbers fit on the cover without moving TOC page numbers", async () => {
+    const catalog = await getCatalog(samplesAdapter());
+    const emergencyNumbers = Array.from({ length: 10 }, (_, i) => ({ label: `Line ${i + 1}`, phone: `1-800-555-01${String(i).padStart(2, "0")}` }));
+    const withTen = { ...catalog, settings: { ...catalog.settings, emergencyNumbers } };
+    const { bytes, toc } = await buildBinder(withTen, (c) => getPdf(c, samplesAdapter()), new Date("2026-12-19"));
+    const out = await PDFDocument.load(bytes);
+    expect(toc[0].startPage).toBe(3); // cover + one TOC page + 1
+    expect(out.getPageCount()).toBe(2 + toc.reduce((n, e) => n + e.pageCount, 0));
+  });
+
+  it("AC-27: a very long list of emergency numbers continues on extra cover pages and TOC numbers stay true", async () => {
+    const catalog = await getCatalog(samplesAdapter());
+    const emergencyNumbers = Array.from({ length: 60 }, (_, i) => ({ label: `Line ${i + 1}`, phone: "1-800-555-0100" }));
+    const many = { ...catalog, settings: { ...catalog.settings, emergencyNumbers } };
+    const { bytes, toc } = await buildBinder(many, (c) => getPdf(c, samplesAdapter()));
+    const out = await PDFDocument.load(bytes);
+    expect(toc[0].startPage).toBeGreaterThan(3);
+    expect(out.getPageCount()).toBe(toc[0].startPage - 1 + toc.reduce((n, e) => n + e.pageCount, 0));
+  });
+
   it("AC-6: a missing PDF is skipped so numbering stays true", async () => {
     const catalog = await getCatalog(samplesAdapter());
     const { toc, skipped } = await buildBinder(catalog, async (c) => (c.id === catalog.chemicals[2].id ? null : getPdf(c, samplesAdapter())));
