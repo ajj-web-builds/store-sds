@@ -48,6 +48,8 @@ test("AC-18: a file that is not a PDF gets a plain-English error", async ({ page
 });
 
 test("AC-19, AC-20: upload, review suggestions, save, archive and restore", async ({ page }, info) => {
+  // The catalog is shared by both projects on one server, so only one project changes it.
+  test.skip(info.project.name !== "desktop", "catalog writes are shared state; run once");
   const name = `E2E Cleaner ${info.project.name} ${Date.now()}`;
   await page.goto("/editor");
   await page.getByRole("button", { name: "Test sign-in" }).click();
@@ -62,6 +64,7 @@ test("AC-19, AC-20: upload, review suggestions, save, archive and restore", asyn
   await expect(page.getByRole("link", { name: "Open PDF preview" })).toBeVisible();
   await nameInput.fill(name);
   await page.getByRole("button", { name: "Save" }).click();
+  try {
   await expect(page.getByRole("status")).toContainText("Saved");
   const row = page.getByRole("listitem").filter({ hasText: name });
   await expect(row).toBeVisible();
@@ -89,11 +92,17 @@ test("AC-19, AC-20: upload, review suggestions, save, archive and restore", asyn
   await searchFor();
   await expect(page.getByRole("article").filter({ hasText: name })).toBeVisible();
 
-  // Clean up: archive the temporary chemical so it does not leak into other specs.
-  await page.goto("/editor");
-  await page.getByRole("button", { name: "Test sign-in" }).click();
-  await page.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: /Archive/ }).click();
-  await expect(page.getByRole("status")).toContainText("archived");
+  } finally {
+    // Clean up even on failure: archive the temporary chemical so it does not leak into other specs.
+    await page.goto("/editor");
+    await page.getByRole("button", { name: "Test sign-in" }).click();
+    const archive = page.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: /Archive/ });
+    const present = await archive.waitFor({ timeout: 5000 }).then(() => true, () => false);
+    if (present) {
+      await archive.click();
+      await expect(page.getByRole("status")).toContainText("archived");
+    }
+  }
 });
 
 const signIn = async (page: import("@playwright/test").Page) => {
