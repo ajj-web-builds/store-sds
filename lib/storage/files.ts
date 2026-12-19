@@ -50,7 +50,7 @@ export function fileAdapter(
         return null;
       }
     },
-    saveCatalog(catalog, expectedVersion) {
+    async saveCatalog(catalog, expectedVersion) {
       assertWritable(kind, env);
       return serialized(async () => {
         const current = await read();
