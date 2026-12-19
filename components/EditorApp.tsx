@@ -18,7 +18,17 @@ type Form = {
   emergencyPhone: string;
   ppe: string;
 };
-type Draft = { id: string | null; pdfKey: string; pdfSha256: string; form: Form };
+type Draft = { id: string | null; pdfKey: string; pdfSha256: string; sourceUrl: string | null; form: Form };
+type Candidate = { title: string; site: string; url: string; likelyPdf: boolean };
+type LookupState =
+  | { status: "ok"; results: Candidate[]; searchUrl: string }
+  | { status: "unavailable"; reason: string; searchUrl: string };
+
+const lookupNotice: Record<string, string> = {
+  challenge: "Web search is unavailable right now (the search site asked for a human check).",
+  error: "Web search is unavailable right now.",
+  "no-results": "Web search found nothing for that name.",
+};
 
 const emptyForm: Form = {
   name: "", manufacturer: "", revisionDate: "", category: "", location: "", signalWord: null, pictograms: [],
@@ -47,6 +57,9 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [lookupQuery, setLookupQuery] = useState("");
+  const [lookupState, setLookupState] = useState<LookupState | null>(null);
+  const [importUrl, setImportUrl] = useState("");
   const buttonRef = useRef<HTMLDivElement>(null);
   const signedIn = Boolean(token || testEmail);
 
@@ -108,7 +121,8 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
     setBusy(true);
     setMessage(null);
     try {
-      setMessage({ kind: "ok", text: await fn() });
+      const text = await fn();
+      setMessage(text ? { kind: "ok", text } : null);
     } catch (e) {
       setMessage({ kind: "error", text: (e as Error).message });
       load().catch(() => {});
@@ -117,21 +131,41 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
     }
   }
 
+  const draftFrom = (d: Record<string, unknown>, sourceUrl: string | null) => {
+    const s = d.suggestions as Record<string, unknown>;
+    setDraft({
+      id: null, pdfKey: d.pdfKey as string, pdfSha256: d.pdfSha256 as string, sourceUrl,
+      form: {
+        ...emptyForm, name: String(s.name ?? ""), manufacturer: String(s.manufacturer ?? ""), revisionDate: String(s.revisionDate ?? ""),
+        signalWord: (s.signalWord as SignalWord) ?? null, pictograms: (s.pictograms as string[]) ?? [],
+        hazardStatements: ((s.hazardStatements as string[]) ?? []).join("\n"), emergencyPhone: String(s.emergencyPhone ?? ""),
+      },
+    });
+  };
+
   const upload = (file: File) =>
     run(async () => {
       const body = new FormData();
       body.append("file", file);
-      const d = await call("/api/editor/upload", { method: "POST", body });
-      const s = d.suggestions as Record<string, unknown>;
-      setDraft({
-        id: null, pdfKey: d.pdfKey as string, pdfSha256: d.pdfSha256 as string,
-        form: {
-          ...emptyForm, name: String(s.name ?? ""), manufacturer: String(s.manufacturer ?? ""), revisionDate: String(s.revisionDate ?? ""),
-          signalWord: (s.signalWord as SignalWord) ?? null, pictograms: (s.pictograms as string[]) ?? [],
-          hazardStatements: ((s.hazardStatements as string[]) ?? []).join("\n"), emergencyPhone: String(s.emergencyPhone ?? ""),
-        },
-      });
+      draftFrom(await call("/api/editor/upload", { method: "POST", body }), null);
       return "PDF uploaded. Check the suggested details below, fix anything that is wrong, then save.";
+    });
+
+  // AC-25: import from a web address. Nothing is saved to the list until the editor presses Save.
+  const importFrom = (url: string) =>
+    run(async () => {
+      const d = await call("/api/editor/import-url", { method: "POST", body: JSON.stringify({ url }) });
+      draftFrom(d, typeof d.sourceUrl === "string" ? d.sourceUrl : url);
+      return "PDF imported. Check the suggested details below, fix anything that is wrong, then save.";
+    });
+
+  // AC-23: web lookup. Failure shows a notice; the paste-a-URL box stays available.
+  const lookup = () =>
+    run(async () => {
+      setLookupState(null);
+      const d = await call("/api/editor/lookup", { method: "POST", body: JSON.stringify({ query: lookupQuery }) });
+      setLookupState(d as unknown as LookupState);
+      return (d as unknown as LookupState).status === "ok" ? "Search finished. Pick a result to import." : "";
     });
 
   const save = () =>
@@ -140,7 +174,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
       const fields = toFields(draft.form);
       const d = draft.id
         ? await call(`/api/editor/chemicals/${draft.id}`, { method: "PATCH", body: JSON.stringify({ version, action: "edit", fields }) })
-        : await call("/api/editor/chemicals", { method: "POST", body: JSON.stringify({ version, fields, pdfKey: draft.pdfKey, pdfSha256: draft.pdfSha256 }) });
+        : await call("/api/editor/chemicals", { method: "POST", body: JSON.stringify({ version, fields, pdfKey: draft.pdfKey, pdfSha256: draft.pdfSha256, sourceUrl: draft.sourceUrl }) });
       setChemicals(d.chemicals as Chemical[]);
       setVersion(d.version as number);
       setDraft(null);
@@ -208,6 +242,46 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
             />
           </section>
 
+          <section aria-labelledby="web" className="flex flex-col gap-4 border-4 border-black p-4">
+            <h2 id="web" className="text-2xl font-black uppercase">Find or import from the web</h2>
+            <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void lookup(); }}>
+              <label htmlFor="lookup-q" className="font-black uppercase">Product name to search for</label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input id="lookup-q" type="text" className={input} value={lookupQuery} maxLength={100} onChange={(e) => setLookupQuery(e.target.value)} />
+                <button type="submit" className={primary} disabled={busy || lookupQuery.trim().length < 2}>Search the web</button>
+              </div>
+            </form>
+            {lookupState?.status === "ok" && (
+              <ul aria-label="Search results" className="flex flex-col gap-2">
+                {lookupState.results.map((r) => (
+                  <li key={r.url} className="flex flex-col gap-2 border-2 border-black p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="break-words">
+                      <span className="font-black">{r.title}</span>
+                      <span className="block text-sm">{r.site}{r.likelyPdf && <strong className="ml-2 border-2 border-black px-1 uppercase">PDF</strong>}</span>
+                    </span>
+                    <button type="button" className={btn} disabled={busy || !r.url.startsWith("https://")} onClick={() => void importFrom(r.url)}>
+                      Import<span className="sr-only"> {r.title}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {lookupState?.status === "unavailable" && (
+              <p role="alert" className="border-4 border-black bg-[#FFD500] p-3 font-bold">
+                {lookupNotice[lookupState.reason] ?? lookupNotice.error} Paste a link to the PDF below, or use{" "}
+                <a className="inline-flex min-h-11 items-center underline" href={lookupState.searchUrl} target="_blank" rel="noopener noreferrer">Open web search</a>{" "}
+                to search in your own browser and copy the PDF link.
+              </p>
+            )}
+            <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void importFrom(importUrl); }}>
+              <label htmlFor="import-url" className="font-black uppercase">Or paste a link to the PDF (https only)</label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input id="import-url" type="url" inputMode="url" className={input} value={importUrl} onChange={(e) => setImportUrl(e.target.value)} />
+                <button type="submit" className={primary} disabled={busy || !importUrl.trim()}>Import PDF</button>
+              </div>
+            </form>
+          </section>
+
           {draft && (
             <form
               aria-labelledby="review" className="flex flex-col gap-4 border-4 border-black bg-[#FFD500]/30 p-4"
@@ -263,7 +337,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
                     {c.name} {c.status === "archived" && <span className="ml-2 border-2 border-black px-2 text-sm uppercase">Archived</span>}
                   </span>
                   <span className="flex gap-2">
-                    <button type="button" className={btn} disabled={busy} onClick={() => setDraft({ id: c.id, pdfKey: c.pdfKey, pdfSha256: c.pdfSha256, form: toForm(c) })}>
+                    <button type="button" className={btn} disabled={busy} onClick={() => setDraft({ id: c.id, pdfKey: c.pdfKey, pdfSha256: c.pdfSha256, sourceUrl: c.sourceUrl, form: toForm(c) })}>
                       Edit<span className="sr-only"> {c.name}</span>
                     </button>
                     {c.status === "active" ? (
