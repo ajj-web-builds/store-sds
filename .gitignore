@@ -47,3 +47,13 @@ next-env.d.ts
 /playwright-report/
 /test-results/
 /.lighthouseci/
+
+# local storage adapter data (dev only)
+/.data/
+
+# SDS PDFs: only generated samples and test fixtures may be committed
+*.pdf
+!/data/samples/**/*.pdf
+!/tests/fixtures/**/*.pdf
+/uploads/
+/private/
