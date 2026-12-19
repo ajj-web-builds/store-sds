@@ -43,7 +43,7 @@ describe("AC-24: URL checks", () => {
 
 describe("AC-24: safeFetchPdf", () => {
   it("returns the PDF bytes", async () => {
-    const fetchMock = vi.fn(async () => pdfRes());
+    const fetchMock = vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => pdfRes());
     const out = await safeFetchPdf("https://example.com/a.pdf", { lookup: PUBLIC, fetch: fetchMock as never });
     expect(out.finalUrl).toBe("https://example.com/a.pdf");
     expect(new TextDecoder().decode(out.bytes.subarray(0, 5))).toBe("%PDF-");
