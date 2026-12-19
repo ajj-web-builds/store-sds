@@ -20,7 +20,21 @@ export function decodeEntities(s: string): string {
   });
 }
 
-const stripTags = (s: string) => decodeEntities(s.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim();
+function removeTags(s: string): string {
+  let prev: string;
+  let out = s;
+  do {
+    prev = out;
+    out = out.replace(/<[^>]*>/g, "");
+  } while (out !== prev);
+  return out;
+}
+
+const stripTags = (s: string) =>
+  removeTags(decodeEntities(removeTags(s)))
+    .replace(/[<>]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** True when DuckDuckGo answered with its bot check instead of results. */
 export function isChallenge(status: number, html: string): boolean {
