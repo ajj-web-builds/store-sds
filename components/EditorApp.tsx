@@ -92,7 +92,16 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
 
   useEffect(() => {
     if (!signedIn) return;
-    load().catch((e: Error) => setMessage({ kind: "error", text: e.message }));
+    let cancelled = false;
+    const fetchList = async () => {
+      try {
+        await load();
+      } catch (e) {
+        if (!cancelled) setMessage({ kind: "error", text: (e as Error).message });
+      }
+    };
+    void fetchList();
+    return () => { cancelled = true; };
   }, [signedIn, load]);
 
   async function run(fn: () => Promise<string>) {
