@@ -43,7 +43,8 @@ describe("AC-23: DuckDuckGo Lite parsing", () => {
 });
 
 describe("AC-23: lookupSds", () => {
-  const res = (body: string, status = 200) => vi.fn(async () => new Response(body, { status }));
+  const res = (body: string, status = 200) =>
+    vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(body, { status }));
 
   it("sends a descriptive User-Agent to DuckDuckGo Lite and returns candidates", async () => {
     const f = res(page);
