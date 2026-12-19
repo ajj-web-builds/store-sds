@@ -4,7 +4,9 @@ test("AC-1: home shows title, big search input and sample cards, no login", asyn
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Store SDS Manager" })).toBeVisible();
   await expect(page.getByLabel("Find a chemical")).toBeVisible();
-  await expect(page.getByRole("article")).toHaveCount(8);
+  // Other workers may briefly add a temporary chemical, so only require the 8 samples.
+  await expect(page.getByRole("article").filter({ hasText: "Example Chemical Supply" }).first()).toBeVisible();
+  await expect.poll(() => page.getByRole("article").count()).toBeGreaterThanOrEqual(8);
 });
 
 test("AC-2: typing filters instantly, chips filter, no-results message", async ({ page }) => {

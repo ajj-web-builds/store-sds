@@ -86,4 +86,10 @@ test("AC-19, AC-20: upload, review suggestions, save, archive and restore", asyn
   await expect(page.getByRole("status")).toContainText("restored");
   await searchFor();
   await expect(page.getByRole("article").filter({ hasText: name })).toBeVisible();
+
+  // Clean up: archive the temporary chemical so it does not leak into other specs.
+  await page.goto("/editor");
+  await page.getByRole("button", { name: "Test sign-in" }).click();
+  await page.getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: /Archive/ }).click();
+  await expect(page.getByRole("status")).toContainText("archived");
 });
