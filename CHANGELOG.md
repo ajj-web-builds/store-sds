@@ -8,6 +8,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 - Claude workflow: gave the job token write access to contents, pull requests and issues so @claude can push its branch and open a PR; merging stays human-only.
 
 ### Added
+- Store SDS Manager Phase 1 (issue #1, AC-1 to AC-14): storage adapter (`lib/storage`: Blob read path, local `.data/`, bundled samples), generated sample SDS PDFs (`npm run samples`), bold search home page with category chips and cards, chemical page, `/api/chemicals/[id]/pdf`, binder PDF with cover, alphabetized TOC and merged SDS (`/api/binder`, `/binder`), CSP, axe and layout e2e tests.
 - Starter app: home page and /api/health route.
 - CI (lint, typecheck, unit, build, Playwright, Lighthouse, audit, secret scan), CodeQL, Dependabot.
 - Claude Code workflow, issue and PR templates, builder rules (AGENTS.md, CLAUDE.md).

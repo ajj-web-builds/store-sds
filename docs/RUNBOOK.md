@@ -19,7 +19,9 @@ Names are listed in .env.example (placeholders only). Set real values in Vercel 
 
 | Name | Where used | Notes |
 | --- | --- | --- |
-| (none yet) | | |
+| `BLOB_READ_WRITE_TOKEN` | `lib/storage` | Set on Vercel to use the private Blob store. Empty: local `.data/` if present, else bundled samples. Phase 1 only reads from Blob; writes arrive in Phase 2. Seed Blob with `catalog.json` and `pdfs/<key>.pdf`. |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Phase 2 | Not used yet. |
+| `SDS_E2E_AUTH` | Phase 2 | Not used yet. Never set on Vercel. |
 
 GitHub secret for the build agents: `CLAUDE_CODE_OAUTH_TOKEN` (Claude Code workflow).
 
@@ -45,3 +47,6 @@ GitHub secret for the build agents: `CLAUDE_CODE_OAUTH_TOKEN` (Claude Code workf
 - **Claude Code:** comment "@claude <task>" on an issue or PR. Needs secret CLAUDE_CODE_OAUTH_TOKEN and the Claude GitHub app.
 - **Codex:** "@codex review" works on PRs once the repo is connected. For "@codex <task>" in issues and PRs, create a Codex cloud environment for the repo at chatgpt.com/codex (setup script: npm ci). Codex reads AGENTS.md.
 - **Vercel:** install the Vercel GitHub app on the organization and import the repo to get preview URLs.
+
+## Sample library
+`npm run samples` regenerates `data/samples/` (generic chemicals, PDFs marked "SAMPLE - NOT A REAL SDS"). Commit the output. Do not commit any other PDF (`.gitignore` blocks them).

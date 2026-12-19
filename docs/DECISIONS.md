@@ -2,6 +2,13 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
+## ADR-0009: CSP allows inline scripts and styles for Next.js
+- **Date:** 2026-12-19
+- **Status:** Accepted
+- **Context:** AC-12 requires `default-src 'self'` and no third-party origins. Next.js App Router emits inline bootstrap scripts, and a nonce-based CSP would force every page to be dynamic and complicates caching.
+- **Decision:** `script-src 'self' 'unsafe-inline'` and `style-src 'self' 'unsafe-inline'`; `'unsafe-eval'` and websockets only in dev. `object-src 'none'`, `frame-src 'self'` (PDF preview and print frame), `frame-ancestors 'self'`. Phase 2 adds only Google sign-in origins on the editor page.
+- **Consequences:** No remote origins are allowed. Moving to nonces later is possible if needed.
+
 ## ADR-0008: Phase 1 dependencies
 - **Date:** 2026-12-19
 - **Status:** Accepted

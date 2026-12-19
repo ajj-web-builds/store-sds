@@ -8,7 +8,7 @@ export function ChemicalCard({ c }: { c: Chemical }) {
     <li className="border-4 border-black bg-white shadow-[6px_6px_0_#000]">
       <article className="flex h-full flex-col gap-3 p-4">
         <h3 className="text-xl font-black uppercase leading-tight">
-          <Link href={`/chemicals/${c.id}`} className="underline decoration-4 underline-offset-4 hover:bg-[#FFD500]">
+          <Link href={`/chemicals/${c.id}`} className="inline-flex min-h-11 items-center underline decoration-4 underline-offset-4 hover:bg-[#FFD500]">
             {c.name}
           </Link>
         </h3>

@@ -35,7 +35,7 @@ Devices: phone first (390px, often from a QR scan), also desktop (1280px).
 Bold industrial safety look: near-black and white base, safety yellow (#FFD500) and safety orange accents, heavy condensed-feeling headings, thick borders, big touch targets (at least 44px). Signal words as badges with text (DANGER red, WARNING amber), never color alone. GHS pictograms drawn as inline SVG (red diamond, black symbol), each with a text label. Search bar large and first on the page. WCAG 2.2 AA contrast, visible focus, one h1 per page, no horizontal scroll at 360px.
 
 ## Data
-Catalog: one JSON document (versioned) listing chemicals and settings. Each chemical: `id`, `name`, `synonyms[]`, `manufacturer`, `revisionDate`, `category`, `location`, `signalWord` (`DANGER` | `WARNING` | `NONE` | null), `pictograms[]` (GHS codes), `hazardStatements[]`, `firstAid`, `emergencyPhone`, `ppe`, `pdfKey`, `pdfSha256`, `source` (`sample` | `upload` | `web`), `sourceUrl`, `status` (`active` | `archived`), `createdAt`, `updatedAt`, `updatedBy`. PDFs are stored as separate objects.
+Catalog layout in storage: `catalog.json` plus `pdfs/<pdfKey>` objects. Catalog: one JSON document (versioned) listing chemicals and settings. Each chemical: `id`, `name`, `synonyms[]`, `manufacturer`, `revisionDate`, `category`, `location`, `signalWord` (`DANGER` | `WARNING` | `NONE` | null), `pictograms[]` (GHS codes), `hazardStatements[]`, `firstAid`, `emergencyPhone`, `ppe`, `pdfKey`, `pdfSha256`, `source` (`sample` | `upload` | `web`), `sourceUrl`, `status` (`active` | `archived`), `createdAt`, `updatedAt`, `updatedBy`. PDFs are stored as separate objects.
 
 Stored through `lib/storage` only:
 - **Vercel Blob** (private store) when `BLOB_READ_WRITE_TOKEN` is set (Vercel production and preview).
@@ -52,3 +52,6 @@ Reads are open to anyone with the link. Writes only through editor API routes th
 
 ## Out of scope
 Per-store catalogs (v1 is one shared library and binder), editing PDF contents, translations, chemical inventory counts, accounts other than THB Google, analytics, notifications.
+
+## Built so far
+- **Phase 1 (AC-1 to AC-14):** P-1 to P-7. Pages `/`, `/chemicals/[id]`, `/binder`; routes `/api/chemicals/[id]/pdf` and `/api/binder` (add `?download=1` to download instead of view). Search runs in the browser over the active catalog. Print uses a hidden same-origin frame. Samples live in `data/samples/` (8 generic chemicals). A chemical whose PDF is missing is left out of the binder so TOC page numbers stay correct.

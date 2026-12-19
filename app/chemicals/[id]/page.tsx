@@ -53,7 +53,7 @@ export default async function ChemicalPage({ params }: { params: Promise<{ id: s
           {rows.map(([k, v]) => (
             <div key={k} className="contents">
               <dt className="font-black uppercase">{k}</dt>
-              <dd className="mb-2 sm:mb-0">{k === "Emergency phone" && v ? <a className="font-bold underline" href={`tel:${v.replace(/[^0-9+]/g, "")}`}>{v}</a> : v || "Not listed"}</dd>
+              <dd className="mb-2 sm:mb-0">{k === "Emergency phone" && v ? <a className="inline-flex min-h-11 items-center font-bold underline" href={`tel:${v.replace(/[^0-9+]/g, "")}`}>{v}</a> : v || "Not listed"}</dd>
             </div>
           ))}
         </dl>
