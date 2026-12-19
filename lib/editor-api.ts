@@ -18,7 +18,7 @@ export async function mutateCatalog(
       return json({ error: "The list changed since you opened this page. Reload, then try again.", code: "conflict" }, 409);
     }
     const saved = await adapter.saveCatalog(await apply(current), current.version);
-    return json({ version: saved.version, chemicals: saved.chemicals });
+    return json({ version: saved.version, chemicals: saved.chemicals, settings: saved.settings });
   } catch (e) {
     if (e instanceof CatalogError) return json({ error: e.message }, e.status);
     if (e instanceof StorageError) return json({ error: e.message, code: e.code }, e.code === "conflict" ? 409 : 503);

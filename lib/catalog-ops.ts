@@ -75,17 +75,18 @@ const logged = (catalog: Catalog, chemicalId: string, action: string, by: string
 export function createChemical(
   catalog: Catalog,
   input: ChemicalInput,
-  pdf: { pdfKey: string; pdfSha256: string },
+  pdf: { pdfKey: string; pdfSha256: string; sourceUrl?: string | null },
   by: string,
   now: Date = new Date(),
 ): { catalog: Catalog; chemical: Chemical } {
   const at = now.toISOString();
+  const { sourceUrl, ...pdfFields } = pdf;
   const chemical: Chemical = {
     ...input,
     id: uniqueId(catalog, input.name),
-    ...pdf,
-    source: "upload",
-    sourceUrl: null,
+    ...pdfFields,
+    source: sourceUrl ? "web" : "upload",
+    sourceUrl: sourceUrl ?? null,
     status: "active",
     createdAt: at,
     updatedAt: at,
@@ -103,7 +104,46 @@ function change(catalog: Catalog, id: string, action: string, by: string, now: D
   };
 }
 
-export const editChemical = (catalog: Catalog, id: string, input: ChemicalInput, by: string, now = new Date()) =>
+/** An https URL without credentials, or null. Used for the recorded source of web imports. */
+export function parseSourceUrl(v: unknown): string | null {
+  if (typeof v !== "string" || v.length > 2000) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" && !u.username && !u.password ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export type SiteSettings = Catalog["settings"];
+
+/** AC-27: validates the binder site name and emergency numbers. */
+export function parseSettings(raw: unknown): SiteSettings {
+  if (!raw || typeof raw !== "object") throw new CatalogError(400, "The settings were missing.");
+  const r = raw as Record<string, unknown>;
+  const siteName = text(r.siteName, 80);
+  if (!siteName) throw new CatalogError(400, "Enter the store name.");
+  if (!Array.isArray(r.emergencyNumbers) || r.emergencyNumbers.length > 10) {
+    throw new CatalogError(400, "Add up to 10 emergency numbers.");
+  }
+  const emergencyNumbers = r.emergencyNumbers.map((n) => {
+    const o = (n && typeof n === "object" ? n : {}) as Record<string, unknown>;
+    const label = text(o.label, 60);
+    const phone = text(o.phone, 40);
+    if (!label || !/^[0-9+()#.\sx-]{3,40}$/i.test(phone)) {
+      throw new CatalogError(400, "Each emergency number needs a name and a phone number, like 1-800-222-1222.");
+    }
+    return { label, phone };
+  });
+  return { siteName, emergencyNumbers };
+}
+
+/** AC-27: settings change with a change log entry (editor email + ISO time). */
+export function updateSettings(catalog: Catalog, settings: SiteSettings, by: string, now: Date = new Date()): Catalog {
+  return { ...catalog, settings, changeLog: logged(catalog, "settings", "settings", by, now) };
+}
+
+export const editChemical =(catalog: Catalog, id: string, input: ChemicalInput, by: string, now = new Date()) =>
   change(catalog, id, "edit", by, now, (c) => ({ ...c, ...input }));
 
 /** Archive hides the chemical everywhere but keeps its PDF. */
