@@ -34,7 +34,12 @@ const nextConfig: NextConfig = {
     ];
   },
   // Bundled sample catalog and PDFs are read from disk at runtime (ADR-0004).
-  outputFileTracingIncludes: { "/**": ["./data/samples/**"] },
+  outputFileTracingIncludes: {
+    "/**": ["./data/samples/**"],
+    "/api/editor/upload": ["./node_modules/pdfjs-dist/legacy/build/**"],
+  },
+  // pdfjs-dist is loaded from node_modules at runtime for server-side text extraction (ADR-0010).
+  serverExternalPackages: ["pdfjs-dist"],
   turbopack: {
     rules: {
       "*.css": {
