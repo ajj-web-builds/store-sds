@@ -5,6 +5,7 @@ import type { StorageAdapter } from "./types";
 import type { Catalog, Chemical } from "@/lib/types";
 
 export type { StorageAdapter } from "./types";
+export { StorageError } from "./types";
 
 const samplesDir = () => path.join(process.cwd(), "data", "samples");
 const localDir = () => path.join(process.cwd(), ".data");
@@ -16,7 +17,7 @@ export function samplesAdapter(): StorageAdapter {
 /** Blob when the token is set, else .data/ if present, else bundled samples (ADR-0004). */
 export function selectAdapter(env: Record<string, string | undefined> = process.env): StorageAdapter {
   if (env.BLOB_READ_WRITE_TOKEN) return blobAdapter();
-  return fileAdapter("local", localDir(), path.join(localDir(), "pdfs"));
+  return fileAdapter("local", localDir(), path.join(localDir(), "pdfs"), env);
 }
 
 /** Catalog with graceful fallback to samples. Never throws. */
