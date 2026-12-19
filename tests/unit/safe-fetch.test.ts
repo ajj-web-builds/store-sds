@@ -77,7 +77,7 @@ describe("AC-24: safeFetchPdf", () => {
 
   it("follows redirects and re-validates DNS on every hop", async () => {
     const lookup = vi.fn(async (h: string) => [{ address: h === "internal.example" ? "10.0.0.1" : "93.184.216.34", family: 4 }]);
-    const fetchMock = vi.fn(async (u: string) => (u.startsWith("https://a.example") ? redirect("https://internal.example/x.pdf") : pdfRes()));
+    const fetchMock = vi.fn(async (u: string) => (new URL(u).hostname === "a.example" ? redirect("https://internal.example/x.pdf") : pdfRes()));
     await expect(safeFetchPdf("https://a.example/a.pdf", { lookup, fetch: fetchMock as never })).rejects.toMatchObject({ code: "blocked" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
