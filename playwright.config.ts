@@ -1,3 +1,5 @@
+import os from "node:os";
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const port = 3000;
@@ -18,5 +20,7 @@ export default defineConfig({
     url: `http://localhost:${port}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // Test-only editor sign-in (AC-16) and a throwaway data folder so e2e never touches real data.
+    env: { SDS_E2E_AUTH: "1", SDS_DATA_DIR: path.join(os.tmpdir(), "sds-e2e-data") },
   },
 });

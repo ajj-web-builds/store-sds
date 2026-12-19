@@ -8,7 +8,7 @@ export type { StorageAdapter } from "./types";
 export { StorageError } from "./types";
 
 const samplesDir = () => path.join(process.cwd(), "data", "samples");
-const localDir = () => path.join(process.cwd(), ".data");
+const localDir = () => process.env.SDS_DATA_DIR || path.join(process.cwd(), ".data");
 
 export function samplesAdapter(): StorageAdapter {
   return fileAdapter("samples", samplesDir(), path.join(samplesDir(), "pdfs"));
