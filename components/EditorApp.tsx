@@ -62,6 +62,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
   const [lookupState, setLookupState] = useState<LookupState | null>(null);
   const [importUrl, setImportUrl] = useState("");
   const [settings, setSettings] = useState<SettingsForm>({ siteName: "", emergencyNumbers: [] });
+  const [preview, setPreview] = useState<{ key: string; url: string } | null>(null);
   const buttonRef = useRef<HTMLDivElement>(null);
   const signedIn = Boolean(token || testEmail);
 
@@ -120,6 +121,31 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
     void fetchList();
     return () => { cancelled = true; };
   }, [signedIn, load]);
+
+  // AC-25: preview the pending PDF (fetched with the editor's auth) before Save.
+  const pendingKey = draft && !draft.id ? draft.pdfKey : null;
+  useEffect(() => {
+    if (!pendingKey) return;
+    let cancelled = false;
+    let url: string | null = null;
+    const fetchPreview = async () => {
+      try {
+        const res = await fetch(`/api/editor/pdf/${encodeURIComponent(pendingKey)}`, { headers: headers() });
+        if (!res.ok || cancelled) return;
+        url = URL.createObjectURL(await res.blob());
+        if (cancelled) { URL.revokeObjectURL(url); return; }
+        setPreview({ key: pendingKey, url });
+      } catch {
+        // The preview is optional; the form still works without it.
+      }
+    };
+    void fetchPreview();
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [pendingKey, headers]);
+  const previewUrl = preview && preview.key === pendingKey ? preview.url : null;
 
   async function run(fn: () => Promise<string>) {
     setBusy(true);
@@ -304,6 +330,14 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
               onSubmit={(e) => { e.preventDefault(); void save(); }}
             >
               <h2 id="review" className="text-2xl font-black uppercase">{draft.id ? "Edit details" : "Review details"}</h2>
+              {previewUrl && (
+                <div className="flex flex-col gap-2">
+                  <a className={`${btn} inline-flex items-center justify-center`} href={previewUrl} target="_blank" rel="noopener noreferrer">
+                    Open PDF preview
+                  </a>
+                  <iframe title="PDF preview" src={previewUrl} className="hidden h-[480px] w-full border-4 border-black bg-white md:block" />
+                </div>
+              )}
               {field("name", "Product name")}
               {field("manufacturer", "Manufacturer")}
               {field("revisionDate", "Revision date", { type: "date" })}

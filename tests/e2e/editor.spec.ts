@@ -58,6 +58,8 @@ test("AC-19, AC-20: upload, review suggestions, save, archive and restore", asyn
   await expect(nameInput).toHaveValue("Sample Bleach Sanitizer");
   await expect(page.getByLabel("Manufacturer")).toHaveValue(/Example Chemical Supply/);
   await expect(page.getByLabel("Emergency phone")).toHaveValue("1-800-555-0100");
+  // AC-25: the pending PDF can be previewed before saving.
+  await expect(page.getByRole("link", { name: "Open PDF preview" })).toBeVisible();
   await nameInput.fill(name);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toContainText("Saved");

@@ -12,7 +12,7 @@ const csp = [
   `img-src 'self' data: ${GOOGLE}`,
   "font-src 'self'",
   `connect-src 'self' ${GOOGLE}${isDev ? " ws:" : ""}`,
-  `frame-src 'self' ${GOOGLE}`,
+  `frame-src 'self' blob: ${GOOGLE}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
