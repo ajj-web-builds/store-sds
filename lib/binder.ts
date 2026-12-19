@@ -1,0 +1,113 @@
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+import type { Catalog, Chemical } from "@/lib/types";
+
+export type TocEntry = { chemical: Chemical; startPage: number; pageCount: number };
+
+const W = 612;
+const H = 792;
+const M = 48;
+const ROWS_PER_PAGE = 16;
+
+export function sortAlphabetical(list: Chemical[]): Chemical[] {
+  return [...list].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+}
+
+/** Truncate text to fit a width. pdf-lib standard fonts only support WinAnsi, so strip other characters. */
+function fit(text: string, font: PDFFont, size: number, width: number): string {
+  let t = text.replace(/[^\x20-\x7E -ÿ]/g, "?");
+  while (t.length > 1 && font.widthOfTextAtSize(t, size) > width) t = t.slice(0, -2) + ".";
+  return t;
+}
+
+/**
+ * Builds the binder: cover, alphabetized TOC, then each active SDS in TOC order (AC-6).
+ * `getPdf` returns bytes for a chemical. Chemicals whose PDF is missing or unreadable are
+ * left out so TOC page numbers always match the pages that are really in the file.
+ */
+export async function buildBinder(
+  catalog: Catalog,
+  getPdf: (c: Chemical) => Promise<Uint8Array | null>,
+  now: Date = new Date(),
+): Promise<{ bytes: Uint8Array; toc: TocEntry[]; skipped: string[] }> {
+  const active = sortAlphabetical(catalog.chemicals.filter((c) => c.status === "active"));
+  const loaded: { c: Chemical; doc: PDFDocument }[] = [];
+  const skipped: string[] = [];
+  for (const c of active) {
+    try {
+      const raw = await getPdf(c);
+      if (!raw) throw new Error("missing");
+      loaded.push({ c, doc: await PDFDocument.load(raw, { ignoreEncryption: true }) });
+    } catch {
+      skipped.push(c.id);
+    }
+  }
+
+  const tocPages = Math.max(1, Math.ceil(loaded.length / ROWS_PER_PAGE));
+  let next = 1 + tocPages + 1; // cover + TOC pages, then 1-based first SDS page
+  const toc: TocEntry[] = loaded.map(({ c, doc }) => {
+    const entry = { chemical: c, startPage: next, pageCount: doc.getPageCount() };
+    next += entry.pageCount;
+    return entry;
+  });
+
+  const out = await PDFDocument.create();
+  out.setTitle("Safety Data Sheet Binder");
+  out.setProducer("Store SDS Manager");
+  const font = await out.embedFont(StandardFonts.Helvetica);
+  const bold = await out.embedFont(StandardFonts.HelveticaBold);
+
+  // Cover
+  const cover = out.addPage([W, H]);
+  cover.drawRectangle({ x: 0, y: H - 220, width: W, height: 220, color: rgb(0, 0, 0) });
+  cover.drawRectangle({ x: 0, y: H - 232, width: W, height: 12, color: rgb(1, 0.84, 0) });
+  cover.drawText("Safety Data Sheet Binder", { x: M, y: H - 120, size: 34, font: bold, color: rgb(1, 0.84, 0) });
+  cover.drawText(fit(catalog.settings.siteName, bold, 22, W - 2 * M), { x: M, y: H - 170, size: 22, font: bold, color: rgb(1, 1, 1) });
+  let y = H - 290;
+  const line = (label: string, value: string) => {
+    cover.drawText(label, { x: M, y, size: 12, font: bold });
+    cover.drawText(fit(value, font, 14, W - 2 * M - 150), { x: M + 150, y, size: 14, font });
+    y -= 26;
+  };
+  line("Generated", now.toISOString().slice(0, 10));
+  line("Chemicals", String(loaded.length));
+  y -= 14;
+  cover.drawText("Emergency numbers", { x: M, y, size: 18, font: bold });
+  y -= 28;
+  const numbers = catalog.settings.emergencyNumbers.length ? catalog.settings.emergencyNumbers : [{ label: "Poison Control (US)", phone: "1-800-222-1222" }];
+  for (const n of numbers.slice(0, 8)) line(fit(n.label, bold, 12, 140), n.phone);
+
+  // TOC
+  const header = (page: PDFPage, title: string) => {
+    page.drawRectangle({ x: 0, y: H - 50, width: W, height: 50, color: rgb(0, 0, 0) });
+    page.drawText(title, { x: M, y: H - 33, size: 18, font: bold, color: rgb(1, 0.84, 0) });
+  };
+  for (let p = 0; p < tocPages; p++) {
+    const page = out.addPage([W, H]);
+    header(page, p === 0 ? "Table of contents" : "Table of contents (continued)");
+    let ty = H - 90;
+    page.drawText("Product", { x: M, y: ty, size: 9, font: bold });
+    page.drawText("Manufacturer", { x: M + 200, y: ty, size: 9, font: bold });
+    page.drawText("Revised", { x: M + 340, y: ty, size: 9, font: bold });
+    page.drawText("Category / location", { x: M + 400, y: ty, size: 9, font: bold });
+    page.drawText("Page", { x: W - M - 28, y: ty, size: 9, font: bold });
+    ty -= 8;
+    page.drawLine({ start: { x: M, y: ty }, end: { x: W - M, y: ty }, thickness: 1.5 });
+    ty -= 28;
+    for (const e of toc.slice(p * ROWS_PER_PAGE, (p + 1) * ROWS_PER_PAGE)) {
+      page.drawText(fit(e.chemical.name, bold, 10, 190), { x: M, y: ty, size: 10, font: bold });
+      page.drawText(fit(e.chemical.manufacturer, font, 9, 130), { x: M + 200, y: ty, size: 9, font });
+      page.drawText(fit(e.chemical.revisionDate, font, 9, 55), { x: M + 340, y: ty, size: 9, font });
+      page.drawText(fit(`${e.chemical.category} / ${e.chemical.location}`, font, 8, 105), { x: M + 400, y: ty, size: 8, font });
+      page.drawText(String(e.startPage), { x: W - M - 28, y: ty, size: 10, font: bold });
+      ty -= 40;
+    }
+  }
+
+  // SDS pages in TOC order
+  for (const { doc } of loaded) {
+    const pages = await out.copyPages(doc, doc.getPageIndices());
+    pages.forEach((pg) => out.addPage(pg));
+  }
+
+  return { bytes: await out.save(), toc, skipped };
+}

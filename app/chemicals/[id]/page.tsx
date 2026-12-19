@@ -1,0 +1,71 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PrintPdfButton } from "@/components/PrintPdfButton";
+import { Pictogram } from "@/components/Pictogram";
+import { SignalBadge } from "@/components/SignalBadge";
+import { getChemical } from "@/lib/storage";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const c = await getChemical((await params).id);
+  return { title: c ? `${c.name} · Store SDS` : "Chemical not found · Store SDS" };
+}
+
+export default async function ChemicalPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const c = await getChemical(id);
+  if (!c) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="text-4xl font-black uppercase">Chemical not found</h1>
+        <p className="text-lg">We could not find that chemical. It may have been archived, or the link may be old.</p>
+        <Link href="/" className="inline-flex min-h-14 w-fit items-center border-4 border-black bg-[#FFD500] px-6 text-lg font-black uppercase">Search all chemicals</Link>
+      </div>
+    );
+  }
+  const pdf = `/api/chemicals/${c.id}/pdf`;
+  const rows: [string, string][] = [
+    ["Manufacturer", c.manufacturer],
+    ["Revision date", c.revisionDate],
+    ["Category", c.category],
+    ["Location", c.location],
+    ["Emergency phone", c.emergencyPhone],
+    ["PPE", c.ppe],
+  ];
+  return (
+    <div className="flex flex-col gap-6">
+      <Link href="/" className="inline-flex min-h-11 w-fit items-center font-black underline underline-offset-4">← All chemicals</Link>
+      <h1 className="text-4xl font-black uppercase leading-none tracking-tight">{c.name}</h1>
+      <div className="no-print flex flex-col gap-3 sm:flex-row">
+        <a href={pdf} target="_blank" rel="noopener" className="inline-flex min-h-14 items-center justify-center border-4 border-black bg-[#FFD500] px-6 text-lg font-black uppercase hover:bg-black hover:text-[#FFD500]">Open PDF</a>
+        <PrintPdfButton src={pdf} label="Print" />
+        <a href={`${pdf}?download=1`} className="inline-flex min-h-14 items-center justify-center px-4 text-lg font-black underline underline-offset-4">Download PDF</a>
+      </div>
+      <section aria-labelledby="summary" className="border-4 border-black bg-white p-4 shadow-[6px_6px_0_#000]">
+        <h2 id="summary" className="mb-3 text-2xl font-black uppercase">Summary</h2>
+        <div className="mb-4 flex flex-wrap items-center gap-3"><SignalBadge word={c.signalWord} /></div>
+        <ul className="mb-4 flex flex-wrap gap-4" aria-label="GHS pictograms">
+          {c.pictograms.length === 0 && <li>No GHS pictograms</li>}
+          {c.pictograms.map((p) => <li key={p}><Pictogram code={p} showLabel size={56} /></li>)}
+        </ul>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[12rem_1fr]">
+          {rows.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="font-black uppercase">{k}</dt>
+              <dd className="mb-2 sm:mb-0">{k === "Emergency phone" && v ? <a className="font-bold underline" href={`tel:${v.replace(/[^0-9+]/g, "")}`}>{v}</a> : v || "Not listed"}</dd>
+            </div>
+          ))}
+        </dl>
+        <h3 className="mt-4 text-xl font-black uppercase">Hazard statements</h3>
+        <ul className="list-disc pl-6">{c.hazardStatements.length ? c.hazardStatements.map((h) => <li key={h}>{h}</li>) : <li>None listed</li>}</ul>
+        <h3 className="mt-4 text-xl font-black uppercase">First aid</h3>
+        <p>{c.firstAid || "Not listed"}</p>
+      </section>
+      <section aria-labelledby="preview" className="no-print hidden lg:block">
+        <h2 id="preview" className="mb-2 text-2xl font-black uppercase">PDF preview</h2>
+        <iframe title={`SDS PDF for ${c.name}`} src={pdf} className="h-[80vh] w-full border-4 border-black" />
+      </section>
+    </div>
+  );
+}

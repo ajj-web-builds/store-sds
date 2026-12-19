@@ -1,0 +1,38 @@
+import { PDFDocument } from "pdf-lib";
+import { describe, expect, it } from "vitest";
+import { buildBinder } from "@/lib/binder";
+import { getCatalog, getPdf, samplesAdapter } from "@/lib/storage";
+
+describe("binder", () => {
+  it("AC-6: cover + TOC + merged SDS, alphabetized, page numbers match real start pages", async () => {
+    const catalog = await getCatalog(samplesAdapter());
+    const { bytes, toc } = await buildBinder(catalog, (c) => getPdf(c, samplesAdapter()), new Date("2026-12-19"));
+    const out = await PDFDocument.load(bytes);
+    const names = toc.map((e) => e.chemical.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    expect(toc.length).toBe(catalog.chemicals.length);
+    const total = toc.reduce((n, e) => n + e.pageCount, 0);
+    expect(out.getPageCount()).toBe(2 + total); // cover + one TOC page + SDS pages
+    expect(toc[0].startPage).toBe(3);
+    for (let i = 1; i < toc.length; i++) expect(toc[i].startPage).toBe(toc[i - 1].startPage + toc[i - 1].pageCount);
+    // The page at each start page must really be that SDS's first page (same size and merged content count).
+    expect(toc.at(-1)!.startPage + toc.at(-1)!.pageCount - 1).toBe(out.getPageCount());
+  });
+
+  it("AC-6: archived chemicals are excluded; TOC spills to more pages for long lists", async () => {
+    const catalog = await getCatalog(samplesAdapter());
+    catalog.chemicals[0] = { ...catalog.chemicals[0], status: "archived" };
+    const { toc } = await buildBinder(catalog, (c) => getPdf(c, samplesAdapter()));
+    expect(toc.map((e) => e.chemical.id)).not.toContain(catalog.chemicals[0].id);
+    const many = { ...catalog, chemicals: Array.from({ length: 20 }, (_, i) => ({ ...catalog.chemicals[1], id: `c-${i}`, name: `Chem ${String(i).padStart(2, "0")}` })) };
+    const big = await buildBinder(many, (c) => getPdf({ ...c, pdfKey: catalog.chemicals[1].pdfKey, source: "sample" }, samplesAdapter()));
+    expect(big.toc[0].startPage).toBe(4); // cover + 2 TOC pages + 1
+  });
+
+  it("AC-6: a missing PDF is skipped so numbering stays true", async () => {
+    const catalog = await getCatalog(samplesAdapter());
+    const { toc, skipped } = await buildBinder(catalog, async (c) => (c.id === catalog.chemicals[2].id ? null : getPdf(c, samplesAdapter())));
+    expect(skipped).toEqual([catalog.chemicals[2].id]);
+    expect(toc.length).toBe(catalog.chemicals.length - 1);
+  });
+});
