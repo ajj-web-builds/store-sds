@@ -2,6 +2,13 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
+## ADR-0011: Phase 3 web import, lookup and QR codes
+- **Date:** 2026-12-19
+- **Status:** Accepted
+- **Context:** Editors need to find an SDS on the web and import it, and the store needs a scannable link, without sending data to third-party services or opening server-side request forgery (SSRF) holes.
+- **Decision:** (1) `qrcode` (already installed) renders the QR as inline SVG on the server; no QR web service, so CSP is unchanged. (2) URL import goes through `lib/safe-fetch.ts`: HTTPS only, no credentials, DNS resolved with `all: true` and every address checked against private, loopback, link-local, metadata, multicast and reserved IPv4 and IPv6 ranges (IPv4-mapped, NAT64 and 6to4 are unwrapped to IPv4), manual redirects re-validated per hop (max 3), 15 s overall timeout, 4 MB cap, `%PDF-` check. Editor auth is required. (3) Web lookup posts to `https://lite.duckduckgo.com/lite/` with a descriptive User-Agent, server-side, editor-only; a bot challenge, error or empty page becomes an "unavailable" status and the UI falls back to paste-a-URL and an "Open web search" link. No new dependency. (4) Binder settings (`siteName`, `emergencyNumbers`) live in the catalog and use the same version check and change log as chemicals.
+- **Consequences:** Known limit: Node `fetch` resolves DNS again after our check, so a hostile DNS server could in theory answer differently the second time (DNS rebinding). The route is editor-only and cannot read the response except as a validated PDF, which lowers the risk; pinning the resolved IP needs a custom dispatcher and is a possible follow-up. The QR poster uses the request host (sanitized) as the store URL, so it matches whichever domain the editor opens it from.
+
 ## ADR-0010: Phase 2 dependencies and write-path choices
 - **Date:** 2026-12-19
 - **Status:** Accepted

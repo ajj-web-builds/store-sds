@@ -47,7 +47,7 @@ Reads are open to anyone with the link. Writes only through editor API routes th
 ## Integrations
 - Google Identity Services (Phase 2): `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. Script loaded on demand on the editor page only. CSP allows `accounts.google.com` like food-recon.
 - Vercel Blob (Phase 2 for writes; adapter read path in Phase 1): `BLOB_READ_WRITE_TOKEN`.
-- DuckDuckGo Lite search and manufacturer sites (Phase 3): server-side only, no API key.
+- DuckDuckGo Lite search and manufacturer sites (Phase 3): server-side only, editor-only, no API key. Imports go through the SSRF-safe fetcher (`lib/safe-fetch.ts`, ADR-0011). QR codes are generated locally (`qrcode`); the store URL is the site's own origin.
 - Test-only editor auth: `SDS_E2E_AUTH=1`, ignored on Vercel.
 
 ## Out of scope

@@ -35,11 +35,11 @@ Source of truth: issue #1. Tests include the ID in their name (for example "AC-4
 ## Phase 3: web lookup, URL import, QR
 | ID | Criterion | Spec ref | Test |
 | --- | --- | --- | --- |
-| AC-23 | Editor web lookup searches DuckDuckGo Lite server-side and lists candidates (title, site, link, likely-PDF marker). If the search is blocked or rate-limited, the UI says so and offers URL paste and an "open web search" link. | P-11 | tests/unit/lookup.test.ts (mocked fetch), tests/e2e |
+| AC-23 | Editor web lookup searches DuckDuckGo Lite server-side and lists candidates (title, site, link, likely-PDF marker). If the search is blocked or rate-limited, the UI says so and offers URL paste and an "open web search" link. | P-11 | tests/unit/lookup.test.ts (mocked fetch), tests/e2e/editor.spec.ts |
 | AC-24 | URL import fetches a pasted HTTPS PDF with SSRF guards: HTTPS only, no credentials in URL, DNS resolved and private, loopback, link-local, metadata and reserved IPs blocked (IPv4 and IPv6), redirects re-checked (max 3), 15 s timeout, 4 MB cap, must start with `%PDF-`. | P-11 | tests/unit/safe-fetch.test.ts |
-| AC-25 | Imported PDFs show extracted suggestions and a preview; nothing is saved until the editor confirms. `sourceUrl` is recorded. | P-11 | tests/e2e |
+| AC-25 | Imported PDFs show extracted suggestions and a preview; nothing is saved until the editor confirms. `sourceUrl` is recorded. | P-11 | tests/e2e/editor.spec.ts |
 | AC-26 | QR code for the store link in a modal and a printable `/qr` poster page; generated locally with no third-party QR service. | P-12 | tests/e2e/qr.spec.ts |
-| AC-27 | Editors set binder site name and emergency numbers; cover and cards use them. | P-13 | tests/e2e |
+| AC-27 | Editors set binder site name and emergency numbers; cover and cards use them. | P-13 | tests/unit/settings.test.ts, tests/e2e/editor.spec.ts |
 
 ## Always-on quality gates (enforced by CI)
 - Lint, typecheck, unit tests and build pass.
