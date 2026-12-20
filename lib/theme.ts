@@ -1,4 +1,4 @@
-/** Single source of truth for the theme: 16 SDS sections as a color wheel on navy. */
+/** Single source of truth for the theme: 16 SDS sections as a color wheel on navy.  Wheel colors are muted ~10% in saturation (Anthony, PR #7); text colors re-checked for AA. */
 export type Wedge = { n: number; name: string; color: string; text: "#0B1B3A" | "#FFFFFF" };
 
 export const NAVY = "#0B1B3A";
@@ -6,22 +6,22 @@ export const NAVY_SURFACE = "#142B55";
 export const BINDER_YELLOW = "#FFD500";
 
 export const WEDGES: readonly Wedge[] = [
-  { n: 1, name: "Identification", color: "#22D3EE", text: "#0B1B3A" },
-  { n: 2, name: "Hazard identification", color: "#38BDF8", text: "#0B1B3A" },
-  { n: 3, name: "Composition", color: "#C4B5FD", text: "#0B1B3A" },
-  { n: 4, name: "First-aid measures", color: "#F472B6", text: "#0B1B3A" },
-  { n: 5, name: "Fire-fighting measures", color: "#D946EF", text: "#0B1B3A" },
-  { n: 6, name: "Accidental release", color: "#FB7185", text: "#0B1B3A" },
-  { n: 7, name: "Handling and storage", color: "#FDA4AF", text: "#0B1B3A" },
-  { n: 8, name: "Exposure controls / PPE", color: "#FB923C", text: "#0B1B3A" },
-  { n: 9, name: "Physical and chemical properties", color: "#FACC15", text: "#0B1B3A" },
-  { n: 10, name: "Stability and reactivity", color: "#FDE047", text: "#0B1B3A" },
-  { n: 11, name: "Toxicological information", color: "#A3A83A", text: "#0B1B3A" },
-  { n: 12, name: "Ecological information", color: "#B59B5B", text: "#0B1B3A" },
-  { n: 13, name: "Disposal considerations", color: "#E7D8B8", text: "#0B1B3A" },
-  { n: 14, name: "Transport information", color: "#475569", text: "#FFFFFF" },
-  { n: 15, name: "Regulatory information", color: "#64748B", text: "#FFFFFF" },
-  { n: 16, name: "Other information", color: "#0F766E", text: "#FFFFFF" },
+  { n: 1, name: "Identification", color: "#2CCCE4", text: "#0B1B3A" },
+  { n: 2, name: "Hazard identification", color: "#42B9EE", text: "#0B1B3A" },
+  { n: 3, name: "Composition", color: "#C6B9F9", text: "#0B1B3A" },
+  { n: 4, name: "First-aid measures", color: "#EE79B6", text: "#0B1B3A" },
+  { n: 5, name: "Fire-fighting measures", color: "#D34EE7", text: "#0B1B3A" },
+  { n: 6, name: "Accidental release", color: "#F4788A", text: "#0B1B3A" },
+  { n: 7, name: "Handling and storage", color: "#F9A8B2", text: "#0B1B3A" },
+  { n: 8, name: "Exposure controls / PPE", color: "#F19346", text: "#0B1B3A" },
+  { n: 9, name: "Physical and chemical properties", color: "#EFC520", text: "#0B1B3A" },
+  { n: 10, name: "Stability and reactivity", color: "#F4DA50", text: "#0B1B3A" },
+  { n: 11, name: "Toxicological information", color: "#9EA33F", text: "#0B1B3A" },
+  { n: 12, name: "Ecological information", color: "#B1995F", text: "#0B1B3A" },
+  { n: 13, name: "Disposal considerations", color: "#E5D7BA", text: "#0B1B3A" },
+  { n: 14, name: "Transport information", color: "#495567", text: "#FFFFFF" },
+  { n: 15, name: "Regulatory information", color: "#667489", text: "#FFFFFF" },
+  { n: 16, name: "Other information", color: "#14716A", text: "#FFFFFF" },
 ];
 
 function hash(s: string): number {
