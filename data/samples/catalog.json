@@ -67,6 +67,20 @@
       ],
       "firstAid": "Skin: remove contaminated clothing and rinse with water for 15 minutes. Eyes: rinse for 15 minutes and call a poison center. Never mix with acids or ammonia.",
       "ppe": "Splash goggles, chemical-resistant gloves, apron",
+      "ratings": {
+        "nfpa": {
+          "health": "3",
+          "flammability": "0",
+          "instability": "1",
+          "special": "OX"
+        },
+        "hmis": {
+          "health": "3*",
+          "flammability": "0",
+          "physical": "1",
+          "ppe": "B"
+        }
+      },
       "pages": 3,
       "pdfKey": "sample-bleach-sanitizer.pdf",
       "emergencyPhone": "1-800-555-0100",
@@ -255,6 +269,20 @@
       ],
       "firstAid": "Eyes: rinse with water. If swallowed, rinse mouth and drink water.",
       "ppe": "None required",
+      "ratings": {
+        "nfpa": {
+          "health": "None",
+          "flammability": "Non-flammable",
+          "instability": "Stable",
+          "special": "None"
+        },
+        "hmis": {
+          "health": "",
+          "flammability": "",
+          "physical": "",
+          "ppe": ""
+        }
+      },
       "pages": 1,
       "pdfKey": "sample-hand-soap.pdf",
       "emergencyPhone": "1-800-555-0100",

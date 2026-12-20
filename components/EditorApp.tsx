@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PICTOGRAMS } from "./Pictogram";
+import { emptyRatings, ratingsOf, type Ratings } from "@/lib/ratings";
 import type { Chemical, SignalWord } from "@/lib/types";
 
 type Form = {
@@ -17,6 +18,7 @@ type Form = {
   firstAid: string;
   emergencyPhone: string;
   ppe: string;
+  ratings: Ratings;
 };
 type Draft = { id: string | null; pdfKey: string; pdfSha256: string; sourceUrl: string | null; form: Form };
 type SettingsForm = { siteName: string; emergencyNumbers: { label: string; phone: string }[] };
@@ -33,11 +35,11 @@ const lookupNotice: Record<string, string> = {
 
 const emptyForm: Form = {
   name: "", manufacturer: "", revisionDate: "", category: "", location: "", signalWord: null, pictograms: [],
-  hazardStatements: "", synonyms: "", firstAid: "", emergencyPhone: "", ppe: "",
+  hazardStatements: "", synonyms: "", firstAid: "", emergencyPhone: "", ppe: "", ratings: emptyRatings(),
 };
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
 const toForm = (c: Chemical): Form => ({
-  ...c, hazardStatements: c.hazardStatements.join("\n"), synonyms: c.synonyms.join(", "),
+  ...c, hazardStatements: c.hazardStatements.join("\n"), synonyms: c.synonyms.join(", "), ratings: ratingsOf(c),
 });
 const toFields = (f: Form) => ({ ...f, hazardStatements: lines(f.hazardStatements), synonyms: f.synonyms.split(",").map((x) => x.trim()).filter(Boolean) });
 
@@ -168,7 +170,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
       form: {
         ...emptyForm, name: String(s.name ?? ""), manufacturer: String(s.manufacturer ?? ""), revisionDate: String(s.revisionDate ?? ""),
         signalWord: (s.signalWord as SignalWord) ?? null, pictograms: (s.pictograms as string[]) ?? [],
-        hazardStatements: ((s.hazardStatements as string[]) ?? []).join("\n"), emergencyPhone: String(s.emergencyPhone ?? ""),
+        hazardStatements: ((s.hazardStatements as string[]) ?? []).join("\n"), emergencyPhone: String(s.emergencyPhone ?? ""), ratings: ratingsOf({ ratings: s.ratings as Ratings | undefined }),
       },
     });
   };
@@ -232,6 +234,26 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
     setSettings((s) => ({ ...s, emergencyNumbers: s.emergencyNumbers.map((n, j) => (j === i ? { ...n, [k]: v } : n)) }));
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setDraft((d) => (d ? { ...d, form: { ...d.form, [k]: v } } : d));
+
+  const setRating = <G extends "nfpa" | "hmis">(g: G, k: keyof Ratings[G], v: string) =>
+    setDraft((d) => (d ? { ...d, form: { ...d.form, ratings: { ...d.form.ratings, [g]: { ...d.form.ratings[g], [k]: v } } } } : d));
+
+  const ratingFields = <G extends "nfpa" | "hmis">(g: G, legend: string, items: [keyof Ratings[G], string][]) => (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="font-black uppercase">{legend}</legend>
+      <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+        {items.map(([k, label]) => (
+          <div key={String(k)} className="flex flex-col gap-1">
+            <label htmlFor={`r-${g}-${String(k)}`} className="font-bold">{label}</label>
+            <input
+              id={`r-${g}-${String(k)}`} className={input} maxLength={24} autoComplete="off"
+              value={(draft?.form.ratings[g] as Record<string, string>)[k as string] ?? ""} onChange={(e) => setRating(g, k, e.target.value)}
+            />
+          </div>
+        ))}
+      </div>
+    </fieldset>
+  );
 
   const field = (id: keyof Form, label: string, extra: { type?: string; area?: boolean } = {}) => {
     const value = String(draft?.form[id] ?? "");
@@ -366,6 +388,8 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
                   ))}
                 </div>
               </fieldset>
+              {ratingFields("nfpa", "NFPA 704 ratings (as sold, for example 2 or OX)", [["health", "NFPA health"], ["flammability", "NFPA flammability"], ["instability", "NFPA instability"], ["special", "NFPA special hazard"]])}
+              {ratingFields("hmis", "HMIS III ratings (as sold, for example 2* or B)", [["health", "HMIS health"], ["flammability", "HMIS flammability"], ["physical", "HMIS physical hazard"], ["ppe", "HMIS PPE"]])}
               {field("hazardStatements", "Hazard statements (one per line)", { area: true })}
               {field("synonyms", "Other names people search for (comma separated)")}
               {field("firstAid", "First aid", { area: true })}

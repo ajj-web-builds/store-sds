@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createChemical, editChemical, parseChemicalInput } from "@/lib/catalog-ops";
 import { emptyRatings, hasRatings, parseRatings, ratingsFromText } from "@/lib/ratings";
 import { suggestFromText } from "@/lib/extract";
-import type { Catalog } from "@/lib/types";
+import type { Catalog, Chemical } from "@/lib/types";
 
 // Synthetic text only. No real SDS content or PDFs (AC-10).
 const CHART =
@@ -87,8 +87,8 @@ describe("ratings in the catalog", () => {
 
   it("AC-1: existing records without ratings still load and edit", () => {
     const { chemical } = createChemical(base, parseChemicalInput({ name: "Old" }), { pdfKey: "a.pdf", pdfSha256: "0".repeat(64) }, "e@x.com");
-    const { ratings: _drop, ...old } = chemical;
-    void _drop;
+    const old: Chemical = { ...chemical };
+    delete old.ratings;
     const cat = { ...base, chemicals: [old] };
     expect(hasRatings(cat.chemicals[0].ratings)).toBe(false);
     const edited = editChemical(cat, old.id, parseChemicalInput({ name: "Old", ratings: { hmis: { health: "1" } } }), "e@x.com");
@@ -102,5 +102,15 @@ describe("ratings in the catalog", () => {
     expect(r.nfpa.special.length).toBe(24);
     expect(r.hmis).toEqual(emptyRatings().hmis);
     expect(parseRatings(null)).toEqual(emptyRatings());
+  });
+});
+
+describe("catalog reading keeps ratings", () => {
+  const rec = { id: "a", name: "A", pdfKey: "a.pdf" };
+  it("AC-1: saved ratings survive a read, and records without ratings gain no field", async () => {
+    const { parseCatalog } = await import("@/lib/storage/catalog");
+    const cat = parseCatalog({ chemicals: [{ ...rec, ratings: { nfpa: { health: "2", special: "OX" } } }, { ...rec, id: "b" }] });
+    expect(cat?.chemicals[0].ratings?.nfpa).toEqual({ health: "2", flammability: "", instability: "", special: "OX" });
+    expect(cat?.chemicals[1]).not.toHaveProperty("ratings");
   });
 });
