@@ -2,6 +2,13 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
+## ADR-0013: Suggest pictograms from the Section 2 classification
+- **Date:** 2026-12-20
+- **Status:** Accepted (requirement from Anthony, PR #11)
+- **Context:** Most real SDS sheets draw pictograms only as images, so text extraction found none. Section 2 does state the GHS classification in text. OSHA's HCS pictogram quick card (OSHA 3491-08R, 2024) says the classification decides the pictogram and each pictogram appears once.
+- **Decision:** `lib/extract.ts` first uses what the sheet prints in Section 2 (GHS codes, or pictogram label words, including "None"). Only when Section 2 prints no pictograms does it derive them from class names and categories in Section 2 (hazard statement and precaution text excluded). Precedence: skull drops the acute-toxicity exclamation mark; whenever the corrosion pictogram is suggested, including from corrosive to metals alone, the skin/eye irritation exclamation mark is dropped (OSHA HCS Appendix C.2.1.3); health hazard from respiratory sensitization drops the skin-sensitization and irritation exclamation marks. Exclamation marks for other hazards (acute toxicity 4, skin sensitization, narcotic effects) stay unless another rule drops them. Eye irritation 2B, flammable liquids 4, acute toxicity 5 and aquatic chronic 3 get none. Self-reactives and organic peroxides without a printed type get the flame only. The combined "respiratory or skin sensitization" heading is treated as skin sensitization. A class with no category is only used where the class name alone decides (skin or eye irritation, serious eye damage, skin sensitization, corrosive to metals, oxidizing liquids/solids, gases under pressure). "Not classified" answers, "not hazardous" text and missing classification give none. Suggestions stay editable before saving.
+- **Consequences:** No new dependencies. Wrong guesses are possible on unusual wording, so the editor review step stays. Words outside Section 2 are never used.
+
 ## ADR-0012: Navy + 16-section color wheel theme
 - **Date:** 2026-12-20
 - **Status:** Proposed (preview on branch `sds-theme`, awaiting Anthony's approval)
