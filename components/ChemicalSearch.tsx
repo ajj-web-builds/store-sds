@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Chemical } from "@/lib/types";
 import { categoriesOf, searchChemicals } from "@/lib/search";
+import { wedgeFor } from "@/lib/theme";
 import { ChemicalCard } from "./ChemicalCard";
 
 export function ChemicalSearch({ chemicals }: { chemicals: Chemical[] }) {
@@ -11,7 +12,7 @@ export function ChemicalSearch({ chemicals }: { chemicals: Chemical[] }) {
   const categories = useMemo(() => categoriesOf(chemicals), [chemicals]);
   const results = useMemo(() => searchChemicals(chemicals, query, category), [chemicals, query, category]);
   const chip = (active: boolean) =>
-    `min-h-11 border-4 border-black px-4 text-base font-black uppercase ${active ? "bg-black text-[#FFD500]" : "bg-white text-black hover:bg-[#FFD500]"}`;
+    `t-lift min-h-11 rounded-lg border-4 px-4 text-base font-black uppercase ${active ? "border-white" : "border-transparent"}`;
 
   return (
     <div className="flex flex-col gap-5">
@@ -24,20 +25,20 @@ export function ChemicalSearch({ chemicals }: { chemicals: Chemical[] }) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Name, brand, category or location"
           autoComplete="off"
-          className="min-h-16 w-full border-4 border-black bg-white px-4 text-xl text-black placeholder:text-neutral-600"
+          className="min-h-16 w-full rounded-xl border-4 border-[#FFD500] bg-white px-4 text-xl text-black placeholder:text-neutral-700"
         />
       </div>
       <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2">
-        <button type="button" aria-pressed={category === null} className={chip(category === null)} onClick={() => setCategory(null)}>All</button>
+        <button type="button" aria-pressed={category === null} style={{ backgroundColor: "#FFD500", color: "#0B1B3A" }} className={chip(category === null)} onClick={() => setCategory(null)}>All</button>
         {categories.map((c) => (
-          <button key={c} type="button" aria-pressed={category === c} className={chip(category === c)} onClick={() => setCategory(c)}>{c}</button>
+          <button key={c} type="button" aria-pressed={category === c} style={{ backgroundColor: wedgeFor(c).color, color: wedgeFor(c).text }} className={chip(category === c)} onClick={() => setCategory(c)}>{c}</button>
         ))}
       </div>
       <p role="status" aria-live="polite" className="text-base font-bold">
         {results.length === 0 ? "" : `${results.length} of ${chemicals.length} chemicals`}
       </p>
       {results.length === 0 ? (
-        <p className="border-4 border-black bg-[#FFD500] p-4 text-lg font-bold" data-testid="no-results">
+        <p className="border-4 border-white bg-[#FFD500] p-4 text-lg font-bold text-[#0B1B3A]" data-testid="no-results">
           No chemicals match your search. Try a shorter word or clear the category filter.
         </p>
       ) : (
