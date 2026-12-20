@@ -18,3 +18,14 @@ describe("theme category colors", () => {
     expect(wedgeFor("Paint")).toEqual(wedgeFor("Paint"));
   });
 });
+
+describe("theme prototype-name safety", () => {
+  it("D-AC-2: names like constructor and __proto__ still get a vivid wedge", () => {
+    for (const c of ["constructor", "__proto__", "toString", "hasOwnProperty", "Constructor"]) {
+      const w = wedgeFor(c);
+      expect(w).toBeDefined();
+      expect(w.color).toMatch(/^#/);
+      expect(GRAY).not.toContain(w.color);
+    }
+  });
+});

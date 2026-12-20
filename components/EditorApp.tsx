@@ -267,7 +267,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
 
       <div aria-live="polite" role="status">
         {message && (
-          <p className={`border-4 p-3 font-bold ${message.kind === "error" ? "border-red-700 bg-red-50 text-red-900" : "border-[#5b78b0] bg-[#FFD500]"}`}>
+          <p className={`border-4 p-3 font-bold ${message.kind === "error" ? "border-red-700 bg-red-50 text-red-900" : "border-[#5b78b0] bg-[#FFD500] text-[#0B1B3A]"}`}>
             {message.text}
           </p>
         )}
