@@ -1,0 +1,271 @@
+{
+  "version": 1,
+  "settings": {
+    "siteName": "Sample Store",
+    "emergencyNumbers": [
+      {
+        "label": "Poison Control",
+        "phone": "1-800-222-1222"
+      },
+      {
+        "label": "Sample emergency line",
+        "phone": "1-800-555-0100"
+      }
+    ]
+  },
+  "chemicals": [
+    {
+      "id": "sample-all-purpose-cleaner",
+      "name": "Sample All-Purpose Cleaner",
+      "synonyms": [
+        "multi surface spray",
+        "counter cleaner"
+      ],
+      "manufacturer": "Example Cleaning Co.",
+      "revisionDate": "2025-03-14",
+      "category": "Cleaning",
+      "location": "Back room shelf A",
+      "signalWord": "WARNING",
+      "pictograms": [
+        "GHS07"
+      ],
+      "hazardStatements": [
+        "H319 Causes serious eye irritation."
+      ],
+      "firstAid": "Eyes: rinse with water for several minutes. Remove contact lenses if easy to do. Get medical advice if irritation continues.",
+      "ppe": "Safety glasses, gloves",
+      "pages": 2,
+      "pdfKey": "sample-all-purpose-cleaner.pdf",
+      "emergencyPhone": "1-800-555-0100",
+      "source": "sample",
+      "sourceUrl": null,
+      "status": "active",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedBy": "sample-generator",
+      "pdfSha256": "85bd05d688f42d8c8b1e4a6c822d202898b441fa8514b5f7076dc231dcfbb782"
+    },
+    {
+      "id": "sample-bleach-sanitizer",
+      "name": "Sample Bleach Sanitizer",
+      "synonyms": [
+        "sodium hypochlorite",
+        "chlorine bleach"
+      ],
+      "manufacturer": "Example Chemical Supply",
+      "revisionDate": "2025-06-02",
+      "category": "Sanitizer",
+      "location": "Back room shelf B",
+      "signalWord": "DANGER",
+      "pictograms": [
+        "GHS05",
+        "GHS09"
+      ],
+      "hazardStatements": [
+        "H314 Causes severe skin burns and eye damage.",
+        "H400 Very toxic to aquatic life."
+      ],
+      "firstAid": "Skin: remove contaminated clothing and rinse with water for 15 minutes. Eyes: rinse for 15 minutes and call a poison center. Never mix with acids or ammonia.",
+      "ppe": "Splash goggles, chemical-resistant gloves, apron",
+      "pages": 3,
+      "pdfKey": "sample-bleach-sanitizer.pdf",
+      "emergencyPhone": "1-800-555-0100",
+      "source": "sample",
+      "sourceUrl": null,
+      "status": "active",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedBy": "sample-generator",
+      "pdfSha256": "030a23d740ef9e57668e589e48aad5970099ec139658d625403999e12b1e9315"
+    },
+    {
+      "id": "sample-oven-degreaser",
+      "name": "Sample Oven Degreaser",
+      "synonyms": [
+        "grill cleaner",
+        "caustic degreaser"
+      ],
+      "manufacturer": "Example Kitchen Products",
+      "revisionDate": "2024-11-20",
+      "category": "Kitchen",
+      "location": "Kitchen cabinet",
+      "signalWord": "DANGER",
+      "pictograms": [
+        "GHS05"
+      ],
+      "hazardStatements": [
+        "H290 May be corrosive to metals.",
+        "H314 Causes severe skin burns and eye damage."
+      ],
+      "firstAid": "Rinse skin and eyes with water for at least 15 minutes. Do not induce vomiting if swallowed. Call a poison center right away.",
+      "ppe": "Face shield, long gloves, apron",
+      "pages": 2,
+      "pdfKey": "sample-oven-degreaser.pdf",
+      "emergencyPhone": "1-800-555-0100",
+      "source": "sample",
+      "sourceUrl": null,
+      "status": "active",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedBy": "sample-generator",
+      "pdfSha256": "b60e50d8b28af90485e08bef6481c66e1c0f7d851aade2ce53a58b2a44f42fa2"
+    },
+    {
+      "id": "sample-glass-cleaner",
+      "name": "Sample Glass Cleaner",
+      "synonyms": [
+        "window spray"
+      ],
+      "manufacturer": "Example Cleaning Co.",
+      "revisionDate": "2025-01-09",
+      "category": "Cleaning",
+      "location": "Front counter cabinet",
+      "signalWord": "WARNING",
+      "pictograms": [
+        "GHS07"
+      ],
+      "hazardStatements": [
+        "H319 Causes serious eye irritation."
+      ],
+      "firstAid": "Eyes: rinse with water for several minutes. Get medical advice if irritation continues.",
+      "ppe": "Safety glasses",
+      "pages": 1,
+      "pdfKey": "sample-glass-cleaner.pdf",
+      "emergencyPhone": "1-800-555-0100",
+      "source": "sample",
+      "sourceUrl": null,
+      "status": "active",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedBy": "sample-generator",
+      "pdfSha256": "b4bdbd51f964b4e1b9f00091ee7abc098f090f97014ae461ea2552341972b0e7"
+    },
+    {
+      "id": "sample-floor-degreaser",
+      "name": "Sample Floor Degreaser",
+      "synonyms": [
+        "floor cleaner concentrate"
+      ],
+      "manufacturer": "Example Facility Care",
+      "revisionDate": "2025-08-18",
+      "category": "Floor care",
+      "location": "Janitor closet",
+      "signalWord": "DANGER",
+      "pictograms": [
+        "GHS05",
+        "GHS07"
+      ],
+      "hazardStatements": [
+        "H318 Causes serious eye damage.",
+        "H315 Causes skin irritation."
+      ],
+      "firstAid": "Eyes: rinse cautiously with water for several minutes and call a poison center. Skin: wash with soap and water.",
+      "ppe": "Goggles, gloves, non-slip shoes",
+      "pages": 2,
+      "pdfKey": "sample-floor-degreaser.pdf",
+      "emergencyPhone": "1-800-555-0100",
+      "source": "sample",
+      "sourceUrl": null,
+      "status": "active",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedBy": "sample-generator",
+      "pdfSha256": "6fa1ef9d43540b10847aeaca6d1f1e5c9676daf615d0b65a2e77ad2cf7de986c"
+    },
+    {
+      "id": "sample-propane-cylinder",
+      "name": "Sample Propane Cylinder",
+      "synonyms": [
+        "LPG",
+        "fuel gas"
+      ],
+      "manufacturer": "Example Gas Works",
+      "revisionDate": "2024-09-30",
+      "category": "Fuel and gas",
+      "location": "Outdoor cage",
+      "signalWord": "DANGER",
+      "pictograms": [
+        "GHS02",
+        "GHS04"
+      ],
+      "hazardStatements": [
+        "H220 Extremely flammable gas.",
+        "H280 Contains gas under pressure; may explode if heated."
+      ],
+      "firstAid": "Inhalation: move to fresh air. Frostbite: warm the area with lukewarm water and get medical help. Keep away from ignition sources.",
+      "ppe": "Safety glasses, leather gloves",
+      "pages": 3,
+      "pdfKey": "sample-propane-cylinder.pdf",
+      "emergencyPhone": "1-800-555-0100",
+      "source": "sample",
+      "sourceUrl": null,
+      "status": "active",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedBy": "sample-generator",
+      "pdfSha256": "1737cb06a203eaffccc3e17d46aa35606b1c0c4355d0a4ac2acee86dc505689a"
+    },
+    {
+      "id": "sample-drain-opener",
+      "name": "Sample Drain Opener",
+      "synonyms": [
+        "drain cleaner",
+        "lye"
+      ],
+      "manufacturer": "Example Plumbing Supply",
+      "revisionDate": "2025-04-11",
+      "category": "Maintenance",
+      "location": "Maintenance closet",
+      "signalWord": "DANGER",
+      "pictograms": [
+        "GHS05",
+        "GHS06"
+      ],
+      "hazardStatements": [
+        "H301 Toxic if swallowed.",
+        "H314 Causes severe skin burns and eye damage."
+      ],
+      "firstAid": "Swallowed: rinse mouth, do not induce vomiting, call a poison center. Skin and eyes: rinse with water for 15 minutes.",
+      "ppe": "Goggles, face shield, heavy gloves",
+      "pages": 2,
+      "pdfKey": "sample-drain-opener.pdf",
+      "emergencyPhone": "1-800-555-0100",
+      "source": "sample",
+      "sourceUrl": null,
+      "status": "active",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedBy": "sample-generator",
+      "pdfSha256": "3b8fa097266b79780f1a1ff5532d67d209fdc59f306f722deb2c0c332fec5f00"
+    },
+    {
+      "id": "sample-hand-soap",
+      "name": "Sample Hand Soap",
+      "synonyms": [
+        "liquid soap"
+      ],
+      "manufacturer": "Example Hygiene Co.",
+      "revisionDate": "2025-02-27",
+      "category": "Hygiene",
+      "location": "Restroom supply shelf",
+      "signalWord": null,
+      "pictograms": [],
+      "hazardStatements": [
+        "Not classified as hazardous under GHS."
+      ],
+      "firstAid": "Eyes: rinse with water. If swallowed, rinse mouth and drink water.",
+      "ppe": "None required",
+      "pages": 1,
+      "pdfKey": "sample-hand-soap.pdf",
+      "emergencyPhone": "1-800-555-0100",
+      "source": "sample",
+      "sourceUrl": null,
+      "status": "active",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "updatedBy": "sample-generator",
+      "pdfSha256": "369de06f9bb0c2e79ffd809e909063060d179c2824090de5ecfc51e3b34ee65e"
+    }
+  ],
+  "changeLog": []
+}

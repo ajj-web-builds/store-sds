@@ -1,18 +1,28 @@
-export default function Home() {
+import { HeroArt } from "@/components/HeroArt";
+import { ChemicalSearch } from "@/components/ChemicalSearch";
+import { getCatalog } from "@/lib/storage";
+
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const catalog = await getCatalog();
+  const chemicals = catalog.chemicals.filter((c) => c.status === "active");
+  const { siteName, emergencyNumbers } = catalog.settings;
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-4 px-6 py-16">
-      <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Web Template</h1>
-      <p className="text-lg leading-8">
-        This is the starter for new web builds. Replace this page by following docs/SPEC.md.
-      </p>
-      <p>
-        <a
-          className="font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
-          href="/api/health"
-        >
-          Health check
-        </a>
-      </p>
-    </main>
+    <div className="flex flex-col gap-6">
+      <div className="hero-glow -mx-4 flex items-center gap-4 px-4 py-2">
+        <HeroArt />
+        <div>
+          <h1 className="text-3xl font-black uppercase leading-none tracking-tight sm:text-5xl">Store SDS Manager</h1>
+          <p data-testid="site-name" className="mt-2 text-lg font-black uppercase sm:text-xl">{siteName}</p>
+          {emergencyNumbers.length > 0 && (
+            <p data-testid="emergency-numbers" className="font-bold">
+              Emergency: {emergencyNumbers.map((n) => `${n.label} ${n.phone}`).join(" · ")}
+            </p>
+          )}
+        </div>
+      </div>
+      <ChemicalSearch chemicals={chemicals} />
+    </div>
   );
 }

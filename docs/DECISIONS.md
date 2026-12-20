@@ -2,6 +2,41 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
+## ADR-0012: Navy + 16-section color wheel theme
+- **Date:** 2026-12-20
+- **Status:** Proposed (preview on branch `sds-theme`, awaiting Anthony's approval)
+- **Context:** Issue #6 asks for a more enjoyable, phone-first look based on a 16-wedge SDS section color wheel on navy.
+- **Decision:** Palette defined once in `lib/theme.ts` (also used by the binder PDF); navy page background, white content cards with dark text, wheel colors for category chips and card edges (assigned from the vivid wedges only, never gray, with fixed colors for the sample categories and a deterministic hash for others), light wedges use `#0B1B3A` text and dark wedges white. Caution stripes and the binder icon are CSS/inline SVG. No new dependencies, fonts or images. A decorative wheel SVG was not added (D-AC-8): the PDF cover wheel strip serves as the legend. Wheel colors were muted by ~10% saturation (HSL, hue and lightness kept) at Anthony's request; text-color choice re-verified at 4.5:1 or better on every wedge. Navy, the caution stripe and binder yellow `#FFD500` are unchanged.
+- **Consequences:** Hazard meaning stays in text (DANGER/WARNING badges), never color alone. Changing the palette means editing `lib/theme.ts` only.
+
+## ADR-0011: Phase 3 web import, lookup and QR codes
+- **Date:** 2026-12-19
+- **Status:** Accepted
+- **Context:** Editors need to find an SDS on the web and import it, and the store needs a scannable link, without sending data to third-party services or opening server-side request forgery (SSRF) holes.
+- **Decision:** (1) `qrcode` (already installed) renders the QR as inline SVG on the server; no QR web service, so CSP is unchanged. (2) URL import goes through `lib/safe-fetch.ts`: HTTPS only, no credentials, DNS resolved with `all: true` and every address checked against private, loopback, link-local, metadata, multicast and reserved IPv4 and IPv6 ranges (IPv4-mapped, NAT64 and 6to4 are unwrapped to IPv4), manual redirects re-validated per hop (max 3), 15 s overall timeout, 4 MB cap, `%PDF-` check. Editor auth is required. (3) Web lookup posts to `https://lite.duckduckgo.com/lite/` with a descriptive User-Agent, server-side, editor-only; a bot challenge, error or empty page becomes an "unavailable" status and the UI falls back to paste-a-URL and an "Open web search" link. No new dependency. (4) Binder settings (`siteName`, `emergencyNumbers`) live in the catalog and use the same version check and change log as chemicals.
+- **Consequences:** Known limit: Node `fetch` resolves DNS again after our check, so a hostile DNS server could in theory answer differently the second time (DNS rebinding). The route is editor-only and cannot read the response except as a validated PDF, which lowers the risk; pinning the resolved IP needs a custom dispatcher and is a possible follow-up. The QR poster uses the request host (sanitized) as the store URL, so it matches whichever domain the editor opens it from.
+
+## ADR-0010: Phase 2 dependencies and write-path choices
+- **Date:** 2026-12-19
+- **Status:** Accepted
+- **Context:** Phase 2 needs server-side Google ID token verification, PDF text extraction and safe writes (AC-15 to AC-22).
+- **Decision:** Add `jose` (JWKS signature, `aud`, `iss`, `exp` checks via `createRemoteJWKSet`; small, no native code) and `pdfjs-dist` (loaded from `pdfjs-dist/legacy/build/pdf.mjs`, first 8 pages only, 15 s timeout, never throws; kept external to the bundle and traced for the upload route). `qrcode` and `@types/qrcode` are installed for Phase 3 and unused until then. Catalog writes use an integer `version` check (read, compare, write; serialized per process for local files). Vercel Blob has no atomic compare-and-set in our usage, so the Blob check narrows the lost-update window but cannot close it fully; acceptable for a handful of editors. `SDS_DATA_DIR` optionally moves the local data folder (used by Playwright so tests never touch `.data/`). Test-only editor auth (`SDS_E2E_AUTH=1`, header `x-sds-e2e-editor`) is read only when neither `VERCEL` nor `VERCEL_ENV` is set.
+- **Consequences:** The Google client ID is public by design; no secret is stored. Extraction is best-effort, so editors always review the suggestions before saving. Uploaded PDFs are stored when uploaded; an upload that is never saved leaves an unlisted PDF in storage.
+
+## ADR-0009: CSP allows inline scripts and styles for Next.js
+- **Date:** 2026-12-19
+- **Status:** Accepted
+- **Context:** AC-12 requires `default-src 'self'` and no third-party origins. Next.js App Router emits inline bootstrap scripts, and a nonce-based CSP would force every page to be dynamic and complicates caching.
+- **Decision:** `script-src 'self' 'unsafe-inline'` and `style-src 'self' 'unsafe-inline'`; `'unsafe-eval'` and websockets only in dev. `object-src 'none'`, `frame-src 'self'` (PDF preview and print frame), `frame-ancestors 'self'`. Phase 2 adds only Google sign-in origins on the editor page.
+- **Consequences:** No remote origins are allowed. Moving to nonces later is possible if needed.
+
+## ADR-0008: Phase 1 dependencies
+- **Date:** 2026-12-19
+- **Status:** Accepted
+- **Context:** Phase 1 needs PDF building and merging, a Blob read path, and automated accessibility checks.
+- **Decision:** `pdf-lib` (runtime): builds the sample SDS PDFs, the binder cover and TOC, and merges SDS (ADR-0005). `@vercel/blob` (runtime): official Vercel client, used only in `lib/storage/blob.ts` for the private Blob store (ADR-0004). `@axe-core/playwright` (dev only): runs axe in e2e tests for AC-11. `npm audit --audit-level=high` passes.
+- **Consequences:** `@vercel/blob` is imported only by the Blob adapter, so CI and local runs never use it without a token. Sample PDFs are generated by `npm run samples` and committed under `data/samples/`.
+
 ## ADR-0007: Web SDS lookup = best-effort DuckDuckGo Lite search + paste-a-URL import
 - **Date:** 2026-12-19
 - **Status:** Accepted
