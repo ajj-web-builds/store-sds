@@ -15,7 +15,7 @@ export function ChemicalCard({ c }: { c: Chemical }) {
           </Link>
         </h3>
         <p className="text-base">{c.manufacturer}</p>
-        <p className="text-base font-bold"><span style={{ backgroundColor: w.color, color: w.text }} className="mr-2 inline-block rounded px-2 py-0.5 text-sm">{c.category}</span>{c.location}</p>
+        <p className="text-base font-bold"><span style={{ backgroundColor: w.color, color: w.text }} className="inline-block rounded px-2 py-0.5 text-sm">{c.category}</span>{" · "}{c.location}</p>
         <div><SignalBadge word={c.signalWord} /></div>
         <ul className="flex flex-wrap gap-2" aria-label="GHS pictograms">
           {c.pictograms.length === 0 && <li className="text-sm">No GHS pictograms</li>}
