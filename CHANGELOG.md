@@ -9,6 +9,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 - Muted the 16 wheel colors by about 10% saturation in `lib/theme.ts` (carries to chips, card bands and edges, detail bars, hero ring and PDF strips/ticks); QR poster accents now come from the palette. Navy, caution stripe and binder yellow unchanged; wedge text colors re-checked for AA (ADR-0012).
 
 ### Fixed
+- Upload auto-fill (issue #10, AC-1 to AC-10): pictograms and hazard statements now come only from Section 2 (never precautions, transport, NFPA or Section 3/16 ingredient rows), statement-first style "... (H304)" is supported, name/manufacturer come from Section 1, revision date is normalized (more formats), and the emergency phone prefers emergency/24-hour/CHEMTREC numbers over information lines. Existing saved chemicals are unchanged.
 - Compact category chips on home (4 per row at 390px, 44px tall, white ring when selected); category lookup no longer breaks on names like `constructor`/`__proto__`; editor success message uses dark text on yellow; PDF cover site name stops before the binder art; PDF table-of-contents category column no longer overlaps page numbers.
 - Claude workflow: gave the job token write access to contents, pull requests and issues so @claude can push its branch and open a PR; merging stays human-only.
 

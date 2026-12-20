@@ -45,3 +45,82 @@ describe("PDF metadata extraction", () => {
     expect(normalizeDate("someday")).toBe("");
   });
 });
+
+// Synthetic SDS-like fixtures written for these tests (issue #10).
+const NON_HAZARDOUS =
+  "SECTION 1: Identification 1.1 Product identifier Product name: Clear Glass Wipes Manufacturer: Brightway Supply Co. Emergency telephone: Information: 1-800-555-0111 24 Hr. Emergency Telephone Number: 1-800-555-0122 Revision date: 12 March 2024 " +
+  "SECTION 2: Hazard identification Classification: Not a hazardous substance. Pictograms: None Signal word: None Precautionary statements: Keep away from flame and explosive atmospheres. Corrosion of metals not expected. " +
+  "SECTION 3: Composition Ingredient CAS H304 Skin Irrit. H315 Skin Sens. H317 Orange oil CAS No. 8028-48-6 " +
+  "SECTION 7: Handling Oxidizing agents, corrosive vapours, health hazard NFPA flame. SECTION 14: Transport Class 3 flammable explosive. SECTION 16: Other H225 Highly flammable liquid.";
+
+const ASPIRATION =
+  "Section 1. Identification Product identifier: Citrus Solvent Supplier: North Peak Chemicals Ltd. Revision Number: 4 Revision date: 2023-11-09 " +
+  "Section 2. Hazard identification Pictograms: GHS02 GHS08 Signal word: Danger Hazard statements: Highly flammable liquid and vapour. (H225) May be fatal if swallowed and enters airways. (H304) H315 Causes skin irritation. Precautionary statements: P210 Keep away from heat. " +
+  "Section 3. Composition Orange oil H304 Skin Irrit. H317 Orange oil CAS No. 8028-48-6";
+
+describe("extraction accuracy (issue #10)", () => {
+  it("AC-1: pictograms come only from Section 2; words elsewhere never add one", () => {
+    const s = suggestFromText(NON_HAZARDOUS);
+    expect(s.pictograms).toEqual([]);
+    const words = suggestFromText(
+      "Section 1. Identification Product name: X Section 2. Hazard identification Pictograms: Flame, Exclamation mark Signal word: Warning Section 3. Composition Section 7. Corrosive, skull, health hazard",
+    );
+    expect(words.pictograms).toEqual(["GHS02", "GHS07"]);
+  });
+
+  it("AC-2: a Section 2 with no pictograms gives none; printed codes in Section 2 still count", () => {
+    expect(suggestFromText(NON_HAZARDOUS).pictograms).toEqual([]);
+    expect(suggestFromText(ASPIRATION).pictograms).toEqual(["GHS02", "GHS08"]);
+    expect(suggestFromText("Section 2. Hazard identification Pictograms: Not applicable Section 3. Composition GHS05").pictograms).toEqual([]);
+  });
+
+  it("AC-3: image-only pictograms stay empty instead of guessed", () => {
+    const s = suggestFromText("Section 1. Identification Product name: Y Section 2. Hazard identification Signal word: Danger Hazard statements: H314 Causes severe skin burns. Section 3. Composition");
+    expect(s.pictograms).toEqual([]);
+    expect(s.signalWord).toBe("DANGER");
+  });
+
+  it("AC-4: hazard statements from Section 2, both code-first and statement-first styles", () => {
+    const s = suggestFromText(ASPIRATION);
+    expect(s.hazardStatements).toEqual([
+      "H225 Highly flammable liquid and vapour.",
+      "H304 May be fatal if swallowed and enters airways.",
+      "H315 Causes skin irritation.",
+    ]);
+  });
+
+  it("AC-5: H-codes in Section 3, Section 16 or elsewhere never become hazard statements", () => {
+    expect(suggestFromText(NON_HAZARDOUS).hazardStatements).toEqual([]);
+    const s = suggestFromText(ASPIRATION);
+    expect(s.hazardStatements.some((h) => /Skin Irrit|Skin Sens|Orange oil/.test(h))).toBe(false);
+  });
+
+  it("AC-6: name, manufacturer and revision date come from Section 1 and normalize; unsure stays empty", () => {
+    const a = suggestFromText(NON_HAZARDOUS);
+    expect([a.name, a.manufacturer, a.revisionDate]).toEqual(["Clear Glass Wipes", "Brightway Supply Co", "2024-03-12"]);
+    const b = suggestFromText(ASPIRATION);
+    expect([b.name, b.manufacturer, b.revisionDate]).toEqual(["Citrus Solvent", "North Peak Chemicals Ltd", "2023-11-09"]);
+    const c = suggestFromText("random text with no labels");
+    expect([c.name, c.manufacturer, c.revisionDate]).toEqual(["", "", ""]);
+    expect(suggestFromText("random", "File Name").name).toBe("File Name");
+  });
+
+  it("AC-7: emergency phone prefers the emergency number over an information line", () => {
+    expect(suggestFromText(NON_HAZARDOUS).emergencyPhone).toBe("1-800-555-0122");
+    expect(suggestFromText("Telephone: 555-123-4567 CHEMTREC 800-424-9300").emergencyPhone).toBe("800-424-9300");
+    expect(suggestFromText("Telephone: 555-123-4567").emergencyPhone).toBe("555-123-4567");
+  });
+
+  it("AC-8: fixtures cover hazard words outside Section 2 and a Section 3 H-code table", () => {
+    expect(NON_HAZARDOUS).toMatch(/H304 Skin Irrit/);
+    const s = suggestFromText(NON_HAZARDOUS);
+    expect(s.pictograms).toEqual([]);
+    expect(s.hazardStatements).toEqual([]);
+  });
+
+  it("AC-9: extraction is pure and touches no storage, so saved chemicals are unchanged", async () => {
+    const src = await readFile(path.join(process.cwd(), "lib", "extract.ts"), "utf8");
+    expect(src).not.toMatch(/from "@\/lib\/storage|@vercel\/blob|node:fs/);
+  });
+});
+

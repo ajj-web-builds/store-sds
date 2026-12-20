@@ -26,6 +26,13 @@ export function normalizeDate(raw: string): string {
   if (iso) return raw;
   const us = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(raw);
   if (us && +us[1] >= 1 && +us[1] <= 12 && +us[2] >= 1 && +us[2] <= 31) return `${us[3]}-${pad(us[1])}-${pad(us[2])}`;
+  const ymd = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(raw);
+  if (ymd) return `${ymd[1]}-${ymd[2]}-${ymd[3]}`;
+  const dmy = /^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$/.exec(raw);
+  if (dmy) {
+    const m = MONTHS.indexOf(dmy[2].slice(0, 3).toLowerCase());
+    if (m >= 0) return `${dmy[3]}-${pad(m + 1)}-${pad(dmy[1])}`;
+  }
   const long = /^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})$/.exec(raw);
   if (long) {
     const m = MONTHS.indexOf(long[1].slice(0, 3).toLowerCase());
@@ -34,6 +41,7 @@ export function normalizeDate(raw: string): string {
   return "";
 }
 
+// Words are only searched inside the "Pictogram(s)" label text of Section 2, never the whole PDF (AC-1).
 const PICTOGRAM_WORDS: [RegExp, string][] = [
   [/exploding bomb|\bexplosive\b/i, "GHS01"],
   [/flame over circle|\boxidi[sz]ing\b/i, "GHS03"],
@@ -43,14 +51,87 @@ const PICTOGRAM_WORDS: [RegExp, string][] = [
   [/\bskull\b/i, "GHS06"],
   [/exclamation mark/i, "GHS07"],
   [/health hazard/i, "GHS08"],
-  [/\benvironment(?:al)?\b.*\bpictogram\b|\bpictogram\b.*\benvironment/i, "GHS09"],
+  [/\benvironment(?:al)?\b/i, "GHS09"],
 ];
 
-const FIELD_END = String.raw`(?=\s{2,}|\.\s|\s(?:Manufacturer|Supplier|Company|Emergency|Recommended|Address|Telephone|Phone|Section|Synonyms|Product|Revision|Signal)\b|$)`;
+const FIELD_END = String.raw`(?=\s{2,}|\.\s|\s(?:Manufacturer|Supplier|Company|Emergency|Recommended|Relevant|Address|Telephone|Phone|Section|Synonyms|Product|Revision|Signal|CAS|Article|Catalog|Details|Use|Uses|Street|1\.\d)\b|$)`;
 
 function field(text: string, labels: string): string {
-  const m = new RegExp(String.raw`(?:${labels})\s*[:\-]\s*(.{2,100}?)${FIELD_END}`, "i").exec(text);
-  return m ? m[1].replace(/[\s.,;:]+$/, "").trim() : "";
+  const re = new RegExp(String.raw`(?:${labels})\s*[:\-–]\s*(.{2,100}?)${FIELD_END}`, "gi");
+  for (const m of text.matchAll(re)) {
+    const v = m[1].replace(/[\s.,;:]+$/, "").trim();
+    if (v && !/^(?:n\/?a|none|not\b|see\b|unknown|-+$)/i.test(v)) return v;
+  }
+  return "";
+}
+
+type Sections = { s1: string; s2: string };
+
+/** Finds Section 1 and Section 2 by heading. Missing headings give empty text, never a guess. */
+function sectionsOf(text: string): Sections {
+  const s2m = /section\s*2\b|\b2\s*[.:)]\s*hazards?\s+identification|hazards?\s+identification/i.exec(text);
+  const s1m = /section\s*1\b|\b1\s*[.:)]\s*(?:product\s+)?identification|identification of the substance/i.exec(text);
+  const s1Start = s1m && (!s2m || s1m.index < s2m.index) ? s1m.index : 0;
+  const s1End = s2m ? s2m.index : Math.min(text.length, 3000);
+  let s2 = "";
+  if (s2m) {
+    const rest = text.slice(s2m.index + 8);
+    const endM = /section\s*3\b|\b3\s*[.:)]\s*composition|composition\s*(?:\/|,|and)?\s*(?:information|on)\b|section\s*4\b|first[- ]aid measures/i.exec(rest);
+    s2 = text.slice(s2m.index, s2m.index + 8 + (endM ? endM.index : Math.min(rest.length, 4000)));
+  }
+  return { s1: text.slice(s1Start, s1End), s2 };
+}
+
+function pictogramsFrom(s2: string): string[] {
+  const codes = new Set<string>(s2.match(/\bGHS0[1-9]\b/g) ?? []);
+  if (codes.size === 0) {
+    const label = /pictograms?\s*(?:\(s\))?\s*[:\-–]\s*(.{0,120}?)(?=signal word|hazard statements?|precaution|$)/i.exec(s2);
+    const seg = label ? label[1].trim() : "";
+    if (seg && !/^(?:none|no\b|not\b|n\/?a)/i.test(seg)) {
+      for (const [re, code] of PICTOGRAM_WORDS) if (re.test(seg)) codes.add(code);
+    }
+  }
+  return [...codes].sort();
+}
+
+function statementsFrom(s2: string): string[] {
+  const labelM = /hazard statements?/i.exec(s2);
+  let hs = labelM ? s2.slice(labelM.index + labelM[0].length) : s2;
+  const endM = /precaution/i.exec(hs);
+  if (endM) hs = hs.slice(0, endM.index);
+  hs = hs.replace(/^\s*[:\-–]\s*/, "");
+  const found = new Map<string, string>();
+  // Style A: "H304 May be fatal ..."
+  for (const m of hs.matchAll(/(?<![(\w+])H([234]\d{2})\b(?!\s*\)|\s*\+)[:\s–-]+([A-Z][^.()]{3,140}?\.?)(?=\s+H[234]\d{2}\b|\s*$|\s+[A-Z][^.]*\(H[234]\d{2}\)|\s+(?:Precaution|Signal|Pictogram)|(?<=\.)\s)/g)) {
+    if (!found.has(m[1])) found.set(m[1], `H${m[1]} ${m[2].trim()}`);
+  }
+  // Style B: "May be fatal if swallowed and enters airways. (H304)"
+  let last = 0;
+  for (const m of hs.matchAll(/\(\s*H([234]\d{2})\s*\)/g)) {
+    const chunk = hs.slice(last, m.index).replace(/^[\s.]+/, "").replace(/\s+/g, " ").trim();
+    last = m.index + m[0].length;
+    if (chunk.length < 4 || chunk.length > 200 || !/^[A-Z]/.test(chunk)) continue;
+    if (!found.has(m[1])) found.set(m[1], `H${m[1]} ${chunk}`);
+  }
+  return [...found.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v).slice(0, 20);
+}
+
+const PHONE = String.raw`((?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4})`;
+const NOT_EMERGENCY = /information|general|customer|inquir|fax|sales|technical/i;
+
+function phoneFrom(text: string): string {
+  const tiers = [/(?:emergency|chemtrec)/, /24[- ]?(?:hour|hr)/, /(?:telephone|phone)/];
+  for (const strict of [true, false]) {
+    for (const t of tiers) {
+      const re = new RegExp(String.raw`(.{0,25}?)${t.source}([^0-9+(]{0,60})${PHONE}`, "gi");
+      for (const m of text.matchAll(re)) {
+        if (strict && (NOT_EMERGENCY.test(m[2]) || (t.source.startsWith("(?:tele") && NOT_EMERGENCY.test(m[1])))) continue;
+        return m[3].trim();
+      }
+    }
+    // Only fall back to information numbers when nothing better exists.
+  }
+  return "";
 }
 
 /** Pure text-to-suggestions step. Never throws; unknown fields stay empty (AC-19). */
@@ -58,27 +139,26 @@ export function suggestFromText(rawText: string, fallbackName = ""): Suggestions
   const out = emptySuggestions();
   try {
     const text = rawText.replace(/\s+/g, " ").trim();
-    out.name = field(text, "Product name|Product identifier|Trade name|Product") || fallbackName;
-    out.manufacturer = field(text, "Manufacturer|Supplier|Company name|Company");
+    const { s1, s2 } = sectionsOf(text);
+    out.name = field(s1, "Product name|Product identifier|Trade name|Product") || fallbackName;
+    out.manufacturer = field(s1, "Manufacturer(?:\\s*/\\s*Supplier)?|Supplier|Company name|Company|Distributor");
 
-    const date = /(?:Revision date|Date of (?:revision|issue|preparation)|Revised|Revision|Issue date)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|[A-Za-z]{3,9}\.? \d{1,2},? \d{4})/i.exec(text);
-    out.revisionDate = date ? normalizeDate(date[1]) : "";
+    for (const label of ["Revision date", "Date of (?:revision|issue|preparation)|Date revised|Revised|Issue date|SDS date|Revision"]) {
+      const re = new RegExp(String.raw`(?:${label})\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{4}/\d{2}/\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|[A-Za-z]{3,9}\.? \d{1,2},? \d{4}|\d{1,2} [A-Za-z]{3,9}\.?,? \d{4})`, "i");
+      const d = re.exec(text);
+      const iso = d ? normalizeDate(d[1]) : "";
+      if (iso) {
+        out.revisionDate = iso;
+        break;
+      }
+    }
 
-    const signal = /Signal word\s*[:\-]?\s*(Danger|Warning|None)/i.exec(text);
+    const signal = /Signal word\s*[:\-]?\s*(Danger|Warning|None)/i.exec(s2 || text);
     if (signal) out.signalWord = signal[1].toUpperCase() as SignalWord;
 
-    const codes = new Set<string>(text.match(/\bGHS0[1-9]\b/g) ?? []);
-    if (codes.size === 0) for (const [re, code] of PICTOGRAM_WORDS) if (re.test(text)) codes.add(code);
-    out.pictograms = [...codes].sort();
-
-    const statements = new Map<string, string>();
-    for (const m of text.matchAll(/\bH([234]\d{2})\b[:\s-]+([A-Z][^.]{3,140}\.?)/g)) {
-      if (!statements.has(m[1])) statements.set(m[1], `H${m[1]} ${m[2].trim()}`);
-    }
-    out.hazardStatements = [...statements.values()].slice(0, 20);
-
-    const phone = /(?:emergency|24[- ]?hour|chemtrec|telephone|phone)[^0-9+(]{0,40}((?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4})/i.exec(text);
-    out.emergencyPhone = phone ? phone[1].trim() : "";
+    out.pictograms = pictogramsFrom(s2);
+    out.hazardStatements = statementsFrom(s2);
+    out.emergencyPhone = phoneFrom(text);
   } catch {
     /* keep whatever was filled in */
   }
