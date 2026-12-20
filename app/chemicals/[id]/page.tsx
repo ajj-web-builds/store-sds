@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PrintPdfButton } from "@/components/PrintPdfButton";
 import { Pictogram } from "@/components/Pictogram";
+import { RatingsBlock } from "@/components/RatingsBlock";
 import { SignalBadge } from "@/components/SignalBadge";
 import { wedgeFor } from "@/lib/theme";
 import { getCatalog, getChemical } from "@/lib/storage";
@@ -68,6 +69,7 @@ export default async function ChemicalPage({ params }: { params: Promise<{ id: s
             </div>
           ))}
         </dl>
+        <RatingsBlock ratings={c.ratings} />
         <h3 className="mt-4 text-xl font-black uppercase">Hazard statements</h3>
         <ul className="list-disc pl-6">{c.hazardStatements.length ? c.hazardStatements.map((h) => <li key={h}>{h}</li>) : <li>None listed</li>}</ul>
         <h3 className="mt-4 text-xl font-black uppercase">First aid</h3>

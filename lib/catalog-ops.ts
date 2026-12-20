@@ -1,3 +1,4 @@
+import { parseRatings, type Ratings } from "@/lib/ratings";
 import { slugify } from "@/lib/upload";
 import type { Catalog, Chemical, SignalWord } from "@/lib/types";
 
@@ -16,6 +17,7 @@ export type ChemicalInput = Pick<
   | "firstAid"
   | "emergencyPhone"
   | "ppe"
+  | "ratings"
 >;
 
 export class CatalogError extends Error {
@@ -32,7 +34,7 @@ const list = (v: unknown, max: number, each: number): string[] =>
   Array.isArray(v) ? v.map((x) => text(x, each)).filter(Boolean).slice(0, max) : [];
 
 /** Server-side validation and cleanup of editor input. Never trust the client (AGENTS rule 11). */
-export function parseChemicalInput(raw: unknown): ChemicalInput {
+export function parseChemicalInput(raw: unknown): ChemicalInput & { ratings: Ratings } {
   if (!raw || typeof raw !== "object") throw new CatalogError(400, "The form data was missing.");
   const r = raw as Record<string, unknown>;
   const name = text(r.name, 120);
@@ -56,6 +58,7 @@ export function parseChemicalInput(raw: unknown): ChemicalInput {
     firstAid: text(r.firstAid, 1000),
     emergencyPhone: text(r.emergencyPhone, 40),
     ppe: text(r.ppe, 500),
+    ratings: parseRatings(r.ratings),
   };
 }
 

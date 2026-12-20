@@ -4,6 +4,9 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+- NFPA and HMIS III ratings (issue #12): chemicals can store them as sold, upload suggests them from the sheet text (as sold over use dilution, chronic `*`, special hazard and word ratings kept, empty when unsure), the editor form has fields for them, and the chemical page shows an NFPA diamond and HMIS bars when any rating is saved. Existing chemicals are unchanged; the binder PDF is unchanged (ADR-0014).
+
 ### Changed
 - Home page emergency numbers (issue #8): "Emergency:" label then one number per line (no " · "); phone numbers never break across lines (also on the chemical page and QR poster). Binder cover already used one row per number.
 - Muted the 16 wheel colors by about 10% saturation in `lib/theme.ts` (carries to chips, card bands and edges, detail bars, hero ring and PDF strips/ticks); QR poster accents now come from the palette. Navy, caution stripe and binder yellow unchanged; wedge text colors re-checked for AA (ADR-0012).

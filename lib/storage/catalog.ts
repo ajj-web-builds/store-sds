@@ -1,3 +1,4 @@
+import { parseRatings } from "@/lib/ratings";
 import type { Catalog, Chemical } from "@/lib/types";
 
 /** Validates untrusted JSON into a Catalog. Returns null when it is unusable. */
@@ -28,6 +29,8 @@ export function parseCatalog(input: unknown): Catalog | null {
       firstAid: str(c.firstAid),
       emergencyPhone: str(c.emergencyPhone),
       ppe: str(c.ppe),
+      // Only records that have ratings get the field, so older records read back unchanged (issue #12, AC-1).
+      ...(c.ratings && typeof c.ratings === "object" ? { ratings: parseRatings(c.ratings) } : {}),
       pdfKey: c.pdfKey,
       pdfSha256: str(c.pdfSha256),
       source: c.source === "upload" || c.source === "web" ? c.source : "sample",

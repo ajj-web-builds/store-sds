@@ -1,3 +1,4 @@
+import { emptyRatings, ratingsFromText, type Ratings } from "@/lib/ratings";
 import type { SignalWord } from "@/lib/types";
 
 export type Suggestions = {
@@ -8,13 +9,14 @@ export type Suggestions = {
   pictograms: string[];
   hazardStatements: string[];
   emergencyPhone: string;
+  ratings: Ratings;
 };
 
-const MAX_PAGES = 8;
+const MAX_PAGES = 20; // Section 16 (ratings) can sit past page 8 on 9 to 12 page sheets
 const TIMEOUT_MS = 15_000;
 
 export function emptySuggestions(): Suggestions {
-  return { name: "", manufacturer: "", revisionDate: "", signalWord: null, pictograms: [], hazardStatements: [], emergencyPhone: "" };
+  return { name: "", manufacturer: "", revisionDate: "", signalWord: null, pictograms: [], hazardStatements: [], emergencyPhone: "", ratings: emptyRatings() };
 }
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -376,6 +378,7 @@ export function suggestFromText(rawText: string, fallbackName = ""): Suggestions
     out.pictograms = pictogramsFrom(s2);
     out.hazardStatements = statementsFrom(s2);
     out.emergencyPhone = phoneFrom(text);
+    out.ratings = ratingsFromText(text);
   } catch {
     /* keep whatever was filled in */
   }
