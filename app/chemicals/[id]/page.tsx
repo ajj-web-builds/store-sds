@@ -39,15 +39,21 @@ export default async function ChemicalPage({ params }: { params: Promise<{ id: s
   return (
     <div className="flex flex-col gap-6">
       <div className="no-print sticky top-0 z-20 -mx-4 border-b-2 border-[#5b78b0] bg-[#0B1B3A]/95 px-4 py-1 backdrop-blur">
-        <Link href="/" className="inline-flex min-h-11 w-fit items-center font-black underline underline-offset-4">← All chemicals</Link>
+        <Link href="/" className="t-lift inline-flex min-h-11 w-fit items-center rounded-full border-4 border-white bg-[#FFD500] px-5 font-black uppercase text-[#0B1B3A] hover:bg-white">← All chemicals</Link>
       </div>
-      <h1 style={{ borderBottomColor: w.color }} className="border-b-8 pb-2 text-4xl font-black uppercase leading-none tracking-tight">{c.name}</h1>
+      <div>
+        <h1 className="text-4xl font-black uppercase leading-none tracking-tight">{c.name}</h1>
+        <div data-testid="title-bar" style={{ backgroundColor: w.color, color: w.text }} className="mt-3 inline-block rounded-r-full px-4 py-1 text-sm font-black uppercase tracking-wide">{c.category}</div>
+        <div data-testid="title-rule" style={{ backgroundColor: w.color }} className="mt-1 h-3 w-full rounded-full" aria-hidden="true" />
+      </div>
       <div className="no-print flex flex-col gap-3 sm:flex-row">
         <a href={pdf} target="_blank" rel="noopener" className="inline-flex min-h-14 items-center justify-center border-4 border-white bg-[#FFD500] px-6 text-lg font-black uppercase text-[#0B1B3A] hover:bg-white">Open PDF</a>
         <PrintPdfButton src={pdf} label="Print" />
         <a href={`${pdf}?download=1`} className="inline-flex min-h-14 items-center justify-center px-4 text-lg font-black underline underline-offset-4">Download PDF</a>
       </div>
-      <section aria-labelledby="summary" style={{ borderLeftColor: w.color }} className="border-l-[12px] bg-white p-4 text-[#0B1B3A] shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
+      <section aria-labelledby="summary" style={{ borderLeftColor: w.color }} className="overflow-hidden border-l-[12px] bg-white text-[#0B1B3A] shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
+        <div aria-hidden="true" style={{ backgroundColor: w.color }} className="h-4" />
+        <div className="p-4">
         <h2 id="summary" className="mb-3 text-2xl font-black uppercase">Summary</h2>
         <div className="mb-4 flex flex-wrap items-center gap-3"><SignalBadge word={c.signalWord} /></div>
         <ul className="mb-4 flex flex-wrap gap-4" aria-label="GHS pictograms">
@@ -70,6 +76,7 @@ export default async function ChemicalPage({ params }: { params: Promise<{ id: s
         <ul data-testid="emergency-numbers">
           {emergencyNumbers.length ? emergencyNumbers.map((n) => <li key={`${n.label}-${n.phone}`}>{n.label}: {n.phone}</li>) : <li>None listed</li>}
         </ul>
+        </div>
       </section>
       <section aria-labelledby="preview" className="no-print hidden lg:block">
         <h2 id="preview" className="mb-2 text-2xl font-black uppercase">PDF preview</h2>
