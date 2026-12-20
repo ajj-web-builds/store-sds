@@ -32,3 +32,19 @@ test("AC-3: card shows manufacturer, category/location, signal word text and pic
   await expect(card.getByRole("img", { name: /Corrosive/ })).toBeVisible();
   await expect(card.getByRole("img", { name: /Environmental hazard/ })).toBeVisible();
 });
+
+test("AC-1, AC-2, AC-3, AC-5: search cards show the official pictogram images at readable size", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Find a chemical").fill("bleach");
+  const img = page.getByRole("article").getByRole("img", { name: "Corrosive (GHS05)" });
+  await expect(img).toHaveAttribute("src", "/pictograms/ghs05.svg");
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+  const box = await img.boundingBox();
+  expect(box!.width).toBeGreaterThanOrEqual(44);
+});
+
+test("AC-4: bleach still shows exactly its two pictograms, once each", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Find a chemical").fill("bleach");
+  await expect(page.getByRole("article").getByRole("img")).toHaveCount(2);
+});

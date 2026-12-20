@@ -56,6 +56,7 @@ Tested as "AC-1:" to "AC-9:" in tests/unit/public-add.test.ts and tests/e2e/publ
 | AC-P4-7 | A public add cannot edit, replace, archive, restore or delete a stored chemical or change settings; those still need the editor sign-in. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
 | AC-P4-8 | A PDF that is already stored (same SHA-256, active or archived, samples included) is not added again. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
 | AC-P4-9 | Public search and add keep the safe fetch rules, PDF type check and 4 MiB limit. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
+| AC-28 | (Issue #15) GHS01 to GHS09 display the official GHS pictograms (white background, red diamond, black symbol) on search cards, the chemical page, the editor pictogram choices and print views. Labels and accessible names are unchanged and which pictograms a chemical shows does not change. The issue's AC-1 to AC-5 are tested as "AC-1:" to "AC-5:". | P-1, P-2 | tests/unit/pictograms.test.ts, tests/e2e/search.spec.ts, tests/e2e/chemical.spec.ts, tests/e2e/editor.spec.ts |
 
 ## Always-on quality gates (enforced by CI)
 - Lint, typecheck, unit tests and build pass.

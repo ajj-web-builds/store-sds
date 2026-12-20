@@ -2,6 +2,13 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
+## ADR-0016: Official GHS pictogram SVG files
+- **Date:** 2026-12-20
+- **Status:** Accepted
+- **Context:** The hand-drawn glyphs in `components/Pictogram.tsx` did not match the pictograms printed on SDS sheets (issue #15).
+- **Decision:** Ship the standard UN GHS pictograms GHS01 to GHS09 as static SVG files in `public/pictograms/ghsNN.svg` (taken from the Wikimedia Commons `GHS-pictogram-*` files, which reproduce the UN artwork), shown with a plain `<img>`. No new npm dependency. Labels, accessible names and pictogram selection are unchanged. The editor pictogram checkboxes now also show the symbol (decorative, the label text names it).
+- **Consequences:** CSP `img-src 'self'` already allows them. To update artwork, replace the file with the same name.
+
 ## ADR-0015: Public add-only routes next to the editor sign-in
 - **Date:** 2026-12-20
 - **Status:** Accepted
