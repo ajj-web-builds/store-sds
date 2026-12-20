@@ -119,22 +119,24 @@ describe("grouped chart layout (labels first, numbers together)", () => {
   const HEAD = "SECTION 16 Product AS SOLD NFPA: HMIS III: Product AT USE DILUTION ";
   it("AC-2, AC-3: reads the as-sold group and keeps the chronic mark", () => {
     const r = ratingsFromText(HEAD + "Flammability Health Instability 2 0 0 FLAMMABILITY PHYSICAL HAZARD HEALTH 0 0 2*");
-    expect(r.nfpa).toEqual({ health: "0", flammability: "2", instability: "0", special: "" });
+    expect(r.nfpa).toEqual({ health: "2", flammability: "0", instability: "0", special: "" });
     expect(r.hmis).toEqual({ health: "2*", flammability: "0", physical: "0", ppe: "" });
   });
-  it("AC-2: maps values by label order", () => {
+  it("AC-2: NFPA numbers are health, flammability, instability; HMIS is mapped by its labels", () => {
     const r = ratingsFromText("Flammability Health Instability 3 1 0 FLAMMABILITY PHYSICAL HAZARD HEALTH 3 0 1");
-    expect(r.nfpa).toMatchObject({ flammability: "3", health: "1", instability: "0" });
+    expect(r.nfpa).toMatchObject({ health: "3", flammability: "1", instability: "0" });
+    const inside = ratingsFromText("Flammability Health Instability 1 0 0 FLAMMABILITY PHYSICAL HAZARD HEALTH 0 0 1");
+    expect(inside.nfpa).toMatchObject({ health: "1", flammability: "0", instability: "0" });
     expect(r.hmis).toMatchObject({ flammability: "3", physical: "0", health: "1" });
   });
   it("AC-5: keeps OX when printed after the NFPA numbers", () => {
-    const r = ratingsFromText("Flammability Health Instability 0 3 3 OX FLAMMABILITY PHYSICAL HAZARD HEALTH 0 3 3");
+    const r = ratingsFromText("Flammability Health Instability 3 0 3 OX FLAMMABILITY PHYSICAL HAZARD HEALTH 0 3 3");
     expect(r.nfpa).toEqual({ health: "3", flammability: "0", instability: "3", special: "OX" });
     expect(r.hmis).toMatchObject({ health: "3", physical: "3" });
   });
   it("AC-3: uses the first (as-sold) group when a use-dilution group follows", () => {
     const r = ratingsFromText(HEAD + "Flammability Health Instability 3 3 0 FLAMMABILITY PHYSICAL HAZARD HEALTH 3 2 3 Flammability Health Instability 0 1 0 FLAMMABILITY PHYSICAL HAZARD HEALTH 0 0 1");
-    expect(r.nfpa).toMatchObject({ flammability: "3", health: "3" });
+    expect(r.nfpa).toMatchObject({ health: "3", flammability: "3", instability: "0" });
     expect(r.hmis).toMatchObject({ health: "3", physical: "2" });
   });
   it("AC-3: earlier as-sold / use-dilution words in another section do not hide the later charts", () => {

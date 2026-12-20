@@ -79,7 +79,10 @@ function asSoldRegions(text: string): string[] {
   }
   const idx = text.search(/\b(?:HMIS|NFPA)\b/i);
   const at = idx < 0 ? text.length : idx;
-  const before = text.slice(Math.max(0, at - 200), at);
+  // Only words in the same section as the first ratings label count; an earlier section's headings do not.
+  let before = text.slice(Math.max(0, at - 200), at);
+  const sections = [...before.matchAll(/\bsection\s+\d+/gi)];
+  if (sections.length) before = before.slice((sections[sections.length - 1].index ?? 0));
   const lastUse = [...before.matchAll(new RegExp(AT_USE.source, "gi"))].pop();
   const lastSold = [...before.matchAll(new RegExp(AS_SOLD.source, "gi"))].pop();
   const belongsToUse = !!lastUse && (!lastSold || (lastUse.index ?? 0) > (lastSold.index ?? 0));
@@ -121,14 +124,16 @@ function groupedChart(text: string, system: "NFPA" | "HMIS"): Record<string, str
     if (isHmis !== (system === "HMIS") || (!isHmis && !labels.includes("instability"))) continue;
     const vals = [m[4], m[5], m[6]];
     const out: Record<string, string> = {};
-    labels.forEach((l, i) => {
-      out[l] = system === "HMIS" && l !== "health" ? vals[i].replace("*", "") : vals[i];
-    });
     if (system === "NFPA") {
-      out.health = out.health.replace("*", "");
-      out.flammability = out.flammability.replace("*", "");
-      out.instability = out.instability.replace("*", "");
+      // The printed NFPA labels read "Flammability Health Instability", but the numbers follow as health, flammability, instability.
+      out.health = vals[0].replace(/\*/g, "");
+      out.flammability = vals[1].replace(/\*/g, "");
+      out.instability = vals[2].replace(/\*/g, "");
       out.special = m[8] && m[8] === m[8].toUpperCase() ? m[8] : "";
+    } else {
+      labels.forEach((l, i) => {
+        out[l] = l !== "health" ? vals[i].replace(/\*/g, "") : vals[i];
+      });
     }
     return out;
   }
