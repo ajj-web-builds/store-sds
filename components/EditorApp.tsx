@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PICTOGRAMS } from "./Pictogram";
+import { Pictogram, PICTOGRAMS } from "./Pictogram";
 import { emptyRatings, ratingsOf, type Ratings } from "@/lib/ratings";
 import type { Chemical, SignalWord } from "@/lib/types";
 
@@ -383,6 +383,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
                         type="checkbox" className="size-5" checked={draft.form.pictograms.includes(code)}
                         onChange={(e) => set("pictograms", e.target.checked ? [...draft.form.pictograms, code] : draft.form.pictograms.filter((x) => x !== code))}
                       />
+                      <Pictogram code={code} size={32} decorative />
                       {p.label}
                     </label>
                   ))}
