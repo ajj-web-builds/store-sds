@@ -86,13 +86,25 @@ export function PublicAdd({ query }: { query: string }) {
         <ul aria-label="Online results" className="flex flex-col gap-2">
           {lookup.results.map((r) => (
             <li key={r.url} className="flex flex-col gap-2 border-2 border-white p-3 sm:flex-row sm:items-center sm:justify-between">
-              <span className="break-words">
-                <span className="font-black">{r.title}</span>
+              <span className="flex flex-col gap-1 break-words">
+                <a
+                  href={r.url} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center font-black underline"
+                >
+                  {r.title}<span className="sr-only"> (opens in a new tab)</span>
+                </a>
                 <span className="block text-sm">{r.site}{r.likelyPdf && <strong className="ml-2 border-2 border-white px-1 uppercase">PDF</strong>}</span>
+                {!r.likelyPdf && (
+                  <span data-testid="web-page-notice" className="block border-2 border-white bg-[#FFD500] p-2 text-sm font-bold text-[#0B1B3A]">
+                    This looks like a web page. It will not be saved to the database unless a PDF is uploaded. Use “Or upload a PDF” below.
+                  </span>
+                )}
               </span>
-              <button type="button" className={btn} disabled={busy || !r.url.startsWith("https://")} onClick={() => void addFound(r.url)}>
-                Add<span className="sr-only"> {r.title} to the database</span>
-              </button>
+              {r.likelyPdf && (
+                <button type="button" className={btn} disabled={busy || !r.url.startsWith("https://")} onClick={() => void addFound(r.url)}>
+                  Add<span className="sr-only"> {r.title} to the database</span>
+                </button>
+              )}
             </li>
           ))}
         </ul>
