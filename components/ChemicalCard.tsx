@@ -7,7 +7,8 @@ import { SignalBadge } from "./SignalBadge";
 export function ChemicalCard({ c }: { c: Chemical }) {
   const w = wedgeFor(c.category);
   return (
-    <li data-testid="chemical-card" style={{ borderLeftColor: w.color }} className="t-lift border-l-[12px] bg-white text-[#0B1B3A] shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
+    <li data-testid="chemical-card" style={{ borderLeftColor: w.color }} className="t-lift card-glow overflow-hidden border-l-[12px] bg-white text-[#0B1B3A] shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
+      <div aria-hidden="true" data-testid="card-band" style={{ backgroundColor: w.color, color: w.text }} className="px-4 py-1.5 text-sm font-black uppercase tracking-wide">{c.category}</div>
       <article className="flex h-full flex-col gap-3 p-4">
         <h3 className="text-xl font-black uppercase leading-tight">
           <Link href={`/chemicals/${c.id}`} className="inline-flex min-h-11 items-center underline decoration-4 underline-offset-4 hover:bg-[#FFD500]">

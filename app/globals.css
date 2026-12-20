@@ -32,6 +32,8 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   .t-lift { transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease; }
   .t-lift:hover { transform: translateY(-2px); }
+  .card-glow:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0,0,0,0.5), 0 0 0 3px #ffd500; }
+  .card-glow:active { transform: translateY(-1px); }
 }
 
 @media print {
