@@ -177,6 +177,15 @@ describe("extraction accuracy (issue #10)", () => {
     expect([na.name, na.manufacturer]).toEqual(["", ""]);
   });
 
+  it("AC-4 (item 7): an inline 'see Section 3' inside Section 2 does not end Section 2", () => {
+    const s = suggestFromText(
+      "Section 1. Identification Product name: Ref Wash Section 2. Hazard identification Classification (see Section 3 for ingredients) Signal word: Danger Hazard statements: H315 Causes skin irritation. Pictograms: GHS07 Section 3. Composition H317 Orange oil CAS No. 8028-48-6",
+    );
+    expect(s.signalWord).toBe("DANGER");
+    expect(s.hazardStatements).toEqual(["H315 Causes skin irritation."]);
+    expect(s.pictograms).toEqual(["GHS07"]);
+  });
+
   it("AC-9: extraction is pure and touches no storage, so saved chemicals are unchanged", async () => {
     const src = await readFile(path.join(process.cwd(), "lib", "extract.ts"), "utf8");
     expect(src).not.toMatch(/from "@\/lib\/storage|@vercel\/blob|node:fs/);

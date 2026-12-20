@@ -78,16 +78,22 @@ function stripAddress(v: string): string {
 
 type Sections = { s1: string; s2: string };
 
+/** "Section N" is a heading unless a word like "see", "in" or "refer to" comes right before it (a cross-reference). */
+const HEADING = String.raw`(?<!\b(?:see|also|in|to|under|with|and|of|per|from|at|on)\s+)`;
+
 /** Finds Section 1 and Section 2 by heading. Missing headings give empty text, never a guess. */
 function sectionsOf(text: string): Sections {
-  const s2m = /section\s*2\b|\b2\s*[.:)]\s*hazards?\s+identification|hazards?\s+identification/i.exec(text);
-  const s1m = /section\s*1\b|\b1\s*[.:)]\s*(?:product\s+)?identification|identification of the substance/i.exec(text);
+  const s2m = new RegExp(String.raw`${HEADING}section\s*2\b|\b2\s*[.:)]\s*hazards?\s+identification|hazards?\s+identification`, "i").exec(text);
+  const s1m = new RegExp(String.raw`${HEADING}section\s*1\b|\b1\s*[.:)]\s*(?:product\s+)?identification|identification of the substance`, "i").exec(text);
   const s1Start = s1m && (!s2m || s1m.index < s2m.index) ? s1m.index : 0;
   const s1End = s2m ? s2m.index : Math.min(text.length, 3000);
   let s2 = "";
   if (s2m) {
     const rest = text.slice(s2m.index + 8);
-    const endM = /section\s*3\b|\b3\s*[.:)]\s*composition|composition\s*(?:\/|,|and)?\s*(?:information|on)\b|section\s*4\b|first[- ]aid measures/i.exec(rest);
+    const endM = new RegExp(
+      String.raw`${HEADING}section\s*3\b|\b3\s*[.:)]\s*composition|composition\s*(?:\/|,|and)?\s*(?:information|on)\b|${HEADING}section\s*4\b|first[- ]aid measures`,
+      "i",
+    ).exec(rest);
     s2 = text.slice(s2m.index, s2m.index + 8 + (endM ? endM.index : Math.min(rest.length, 4000)));
   }
   return { s1: text.slice(s1Start, s1End), s2 };
