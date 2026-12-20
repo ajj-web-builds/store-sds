@@ -145,6 +145,38 @@ describe("extraction accuracy (issue #10)", () => {
     expect(s.hazardStatements).toEqual(["H304 May be fatal if swallowed and enters airways.", "H315 Causes skin irritation."]);
   });
 
+  it("AC-6 (item 4): the name stops before 'Other means of identification' and 'Additional Names'", () => {
+    const a = suggestFromText("Section 1. Identification Product name : Citrus Cleaner Other means of identification : Not applicable Section 2. Hazard identification");
+    expect(a.name).toBe("Citrus Cleaner");
+    const b = suggestFromText("Section 1. Identification Product identifier: Green Wash Additional Names Lemon Wash Section 2. Hazard identification");
+    expect(b.name).toBe("Green Wash");
+    const c = suggestFromText("Section 1. Identification Product identifier: Super Clean Other means of Identification: Cleaning Solution Name and Section 2. Hazard identification");
+    expect(c.name).toBe("Super Clean");
+  });
+
+  it("AC-6 (item 5): manufacturer labels 'Company and address' and 'Name and Address of Responsible Parties' stop before the address", () => {
+    const a = suggestFromText("Section 1. Identification Product name: Spray Gel Company and address: Zenith Brands Company 1061 Main Place Springfield, ST 12345 USA Emergency telephone: 1-800-555-0133 Section 2. Hazard identification");
+    expect(a.manufacturer).toBe("Zenith Brands Company");
+    const b = suggestFromText("Section 1. Identification Product name: Kitchen Wash Name and Address of Responsible Parties: Harbor Products Inc. 22 Dock Road Portland Section 2. Hazard identification");
+    expect(b.manufacturer).toBe("Harbor Products Inc");
+    const c = suggestFromText("Section 1. Identification Product name: Rinse Manufacturer: PureTest 370 N. Elm Street Section 2. Hazard identification");
+    expect(c.manufacturer).toBe("PureTest");
+  });
+
+  it("AC-6 (item 6): revision date also reads Issuing date, Date of issue and Preparation Date", () => {
+    expect(suggestFromText("Product name: A Issuing date: 2022-05-17 Section 2. Hazard identification").revisionDate).toBe("2022-05-17");
+    expect(suggestFromText("Section 16 Date of issue: 05/17/2022").revisionDate).toBe("2022-05-17");
+    expect(suggestFromText("Section 16 Preparation Date: 17-May-2022").revisionDate).toBe("2022-05-17");
+    expect(suggestFromText("Section 16 Preparation Date: May 17, 2022").revisionDate).toBe("2022-05-17");
+  });
+
+  it("AC-6 (item 7): names starting with 'Na' are not treated as N/A", () => {
+    const s = suggestFromText("Section 1. Identification Product name: Natural Cleaner Manufacturer: National Chemical Supply Section 2. Hazard identification");
+    expect([s.name, s.manufacturer]).toEqual(["Natural Cleaner", "National Chemical Supply"]);
+    const na = suggestFromText("Section 1. Identification Product name: N/A Manufacturer: Not available Section 2. Hazard identification");
+    expect([na.name, na.manufacturer]).toEqual(["", ""]);
+  });
+
   it("AC-9: extraction is pure and touches no storage, so saved chemicals are unchanged", async () => {
     const src = await readFile(path.join(process.cwd(), "lib", "extract.ts"), "utf8");
     expect(src).not.toMatch(/from "@\/lib\/storage|@vercel\/blob|node:fs/);

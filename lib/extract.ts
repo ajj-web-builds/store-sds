@@ -28,7 +28,7 @@ export function normalizeDate(raw: string): string {
   if (us && +us[1] >= 1 && +us[1] <= 12 && +us[2] >= 1 && +us[2] <= 31) return `${us[3]}-${pad(us[1])}-${pad(us[2])}`;
   const ymd = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(raw);
   if (ymd) return `${ymd[1]}-${ymd[2]}-${ymd[3]}`;
-  const dmy = /^(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})$/.exec(raw);
+  const dmy = /^(\d{1,2})[\s-]+([A-Za-z]{3,9})\.?,?[\s-]+(\d{4})$/.exec(raw);
   if (dmy) {
     const m = MONTHS.indexOf(dmy[2].slice(0, 3).toLowerCase());
     if (m >= 0) return `${dmy[3]}-${pad(m + 1)}-${pad(dmy[1])}`;
@@ -54,15 +54,26 @@ const PICTOGRAM_WORDS: [RegExp, string][] = [
   [/\benvironment(?:al)?\b/i, "GHS09"],
 ];
 
-const FIELD_END = String.raw`(?=\s{2,}|\.\s|\s(?:Manufacturer|Supplier|Company|Emergency|Recommended|Relevant|Address|Telephone|Phone|Section|Synonyms|Product|Revision|Signal|CAS|Article|Catalog|Details|Use|Uses|Street|1\.\d)\b|$)`;
+const FIELD_END = String.raw`(?=\s{2,}|\.\s|\s(?:Manufacturer|Supplier|Company name|Company and address|Emergency|Recommended|Relevant|Address|Telephone|Tel|Phone|Fax|E-?mail|Section|Synonyms|Product|Revision|Signal|CAS|Article|Catalog|Details|Use|Uses|Street|Other means|Other names|Additional names?|1\.\d)\b|$)`;
 
-function field(text: string, labels: string): string {
-  const re = new RegExp(String.raw`(?:${labels})\s*[:\-–]\s*(.{2,100}?)${FIELD_END}`, "gi");
+/** Whole-value markers for "no answer" (word-bounded so "Natural Cleaner" or "National Supply" are kept). */
+const UNKNOWN_VALUE = /^(?:n\/?a\b|none\b|not\b|see\b|unknown\b|-+$)/i;
+
+type FieldOpts = { max?: number; clean?: (v: string) => string };
+
+function field(text: string, labels: string, opts: FieldOpts = {}): string {
+  const re = new RegExp(String.raw`(?:${labels})\s*[:\-–]\s*(.{2,${opts.max ?? 100}}?)${FIELD_END}`, "gi");
   for (const m of text.matchAll(re)) {
-    const v = m[1].replace(/[\s.,;:]+$/, "").trim();
-    if (v && !/^(?:n\/?a|none|not\b|see\b|unknown|-+$)/i.test(v)) return v;
+    let v = m[1].replace(/[\s.,;:]+$/, "").trim();
+    if (opts.clean) v = opts.clean(v).replace(/[\s.,;:]+$/, "").trim();
+    if (v && !UNKNOWN_VALUE.test(v)) return v;
   }
   return "";
+}
+
+/** Cuts a "Company 1061 Cudahy Place ..." value before the street number, PO box or suite. */
+function stripAddress(v: string): string {
+  return v.replace(/\s+(?:\d{2,6}\b|P\.?\s?O\.?\s*Box\b|Suite\b|Ste\b).*$/i, "");
 }
 
 type Sections = { s1: string; s2: string };
@@ -179,10 +190,17 @@ export function suggestFromText(rawText: string, fallbackName = ""): Suggestions
     const text = rawText.replace(/\s+/g, " ").trim();
     const { s1, s2 } = sectionsOf(text);
     out.name = field(s1, "Product name|Product identifier|Trade name|Product") || fallbackName;
-    out.manufacturer = field(s1, "Manufacturer(?:\\s*/\\s*Supplier)?|Supplier|Company name|Company|Distributor");
+    out.manufacturer = field(
+      s1,
+      "Manufacturer(?:\\s*/\\s*Supplier)?|Supplier|Company name|Company and address|Name and address of responsible part(?:y|ies)|Company|Distributor",
+      { max: 200, clean: stripAddress },
+    );
 
-    for (const label of ["Revision date", "Date of (?:revision|issue|preparation)|Date revised|Revised|Issue date|SDS date|Revision"]) {
-      const re = new RegExp(String.raw`(?:${label})\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{4}/\d{2}/\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|[A-Za-z]{3,9}\.? \d{1,2},? \d{4}|\d{1,2} [A-Za-z]{3,9}\.?,? \d{4})`, "i");
+    for (const label of [
+      "Revision date|Date of revision|Date revised|Revised|Revision",
+      "Issuing date|Date of issue|Issue date|Issued|Preparation date|Date of preparation|Date prepared|SDS date",
+    ]) {
+      const re = new RegExp(String.raw`(?:${label})\s*(?:\([^)]{0,20}\))?\s*[:\-–]?\s*(\d{4}-\d{2}-\d{2}|\d{4}/\d{2}/\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{4}|[A-Za-z]{3,9}\.? \d{1,2},? \d{4}|\d{1,2}[ -][A-Za-z]{3,9}\.?,?[ -]\d{4})`, "i");
       const d = re.exec(text);
       const iso = d ? normalizeDate(d[1]) : "";
       if (iso) {
