@@ -2,6 +2,13 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
+## ADR-0014: NFPA and HMIS ratings on a chemical
+- **Date:** 2026-12-20
+- **Status:** Accepted (approved by Anthony Jimenez on 2026-12-20, issue #12)
+- **Context:** Many sheets print an NFPA diamond and an HMIS III chart, usually in Section 16, sometimes with use-dilution ratings after the as-sold ones, as words instead of numbers, or not at all.
+- **Decision:** Add an optional `ratings` object to a chemical: `nfpa` (`health`, `flammability`, `instability`, `special`) and `hmis` (`health`, `flammability`, `physical`, `ppe`). Every value is a string kept as written (`2*`, `OX`, `None`); `""` means not listed. Existing records are not migrated: they have no `ratings` key and read as all empty, and `parseCatalog` only keeps the key when the record has it. Extraction reads only the text after an HMIS or NFPA label, uses the as-sold part when use-dilution ratings follow, and leaves a value empty when unsure. Ratings show on the chemical page only; the binder PDF is unchanged. No new dependencies.
+- **Consequences:** The editor sees empty ratings on old records and can fill them in. Image-only sheets suggest nothing.
+
 ## ADR-0013: Suggest pictograms from the Section 2 classification
 - **Date:** 2026-12-20
 - **Status:** Accepted (requirement from Anthony, PR #11)
