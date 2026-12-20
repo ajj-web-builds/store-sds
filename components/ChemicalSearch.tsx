@@ -5,6 +5,7 @@ import type { Chemical } from "@/lib/types";
 import { categoriesOf, searchChemicals } from "@/lib/search";
 import { wedgeFor } from "@/lib/theme";
 import { ChemicalCard } from "./ChemicalCard";
+import { PublicAdd } from "./PublicAdd";
 
 export function ChemicalSearch({ chemicals }: { chemicals: Chemical[] }) {
   const [query, setQuery] = useState("");
@@ -46,6 +47,7 @@ export function ChemicalSearch({ chemicals }: { chemicals: Chemical[] }) {
           {results.map((c) => <ChemicalCard key={c.id} c={c} />)}
         </ul>
       )}
+      <PublicAdd query={query} />
     </div>
   );
 }

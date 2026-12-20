@@ -38,6 +38,7 @@ const nextConfig: NextConfig = {
     "/**": ["./data/samples/**"],
     "/api/editor/upload": ["./node_modules/pdfjs-dist/legacy/build/**"],
     "/api/editor/import-url": ["./node_modules/pdfjs-dist/legacy/build/**"],
+    "/api/public/add": ["./node_modules/pdfjs-dist/legacy/build/**"],
   },
   // pdfjs-dist is loaded from node_modules at runtime for server-side text extraction (ADR-0010).
   serverExternalPackages: ["pdfjs-dist"],
