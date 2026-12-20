@@ -18,6 +18,24 @@ function wheelStrip(page: PDFPage, y: number, height: number) {
   WEDGES.forEach((wd, i) => page.drawRectangle({ x: i * w, y, width: w + 0.5, height, color: hexRgb(wd.color) }));
 }
 
+/** Yellow binder illustration (spine, label, lines) drawn with plain shapes. */
+function binderArt(page: PDFPage, x: number, y: number, w: number, h: number) {
+  const yellow = rgb(1, 0.84, 0);
+  page.drawRectangle({ x, y, width: w, height: h, color: yellow, borderColor: rgb(1, 1, 1), borderWidth: 3 });
+  page.drawRectangle({ x, y, width: w * 0.22, height: h, color: rgb(0.9, 0.72, 0), borderColor: rgb(1, 1, 1), borderWidth: 3 });
+  page.drawRectangle({ x: x + w * 0.4, y: y + h * 0.58, width: w * 0.48, height: h * 0.28, color: NAVY_RGB });
+  for (const f of [0.4, 0.26, 0.12]) page.drawRectangle({ x: x + w * 0.4, y: y + h * f, width: w * 0.48, height: 4, color: NAVY_RGB });
+}
+
+/** Red and white caution stripe edge (printable: solid blocks, no gradients). */
+function cautionEdge(page: PDFPage, y: number, height: number) {
+  const step = 18;
+  for (let i = 0; i * step < W; i++) {
+    page.drawRectangle({ x: i * step, y, width: step, height, color: i % 2 ? rgb(1, 1, 1) : rgb(0.86, 0.15, 0.15) });
+  }
+  page.drawRectangle({ x: 0, y: y + height, width: W, height: 1, color: NAVY_RGB });
+}
+
 export function sortAlphabetical(list: Chemical[]): Chemical[] {
   return [...list].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
 }
@@ -81,7 +99,9 @@ export async function buildBinder(
   const cover = out.addPage([W, H]);
   cover.drawRectangle({ x: 0, y: H - 220, width: W, height: 220, color: NAVY_RGB });
   cover.drawRectangle({ x: 0, y: H - 232, width: W, height: 12, color: rgb(1, 0.84, 0) });
-  wheelStrip(cover, H - 244, 12);
+  wheelStrip(cover, H - 256, 24);
+  binderArt(cover, W - M - 118, H - 205, 100, 150);
+  cautionEdge(cover, 0, 14);
   cover.drawText("Safety Data Sheet Binder", { x: M, y: H - 120, size: 34, font: bold, color: rgb(1, 0.84, 0) });
   cover.drawText(fit(catalog.settings.siteName, bold, 22, W - 2 * M), { x: M, y: H - 170, size: 22, font: bold, color: rgb(1, 1, 1) });
   let y = H - 290;
