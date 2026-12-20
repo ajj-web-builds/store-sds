@@ -90,7 +90,7 @@ const mockResults = async (page: import("@playwright/test").Page) => {
 test("P18 AC-1: each online result title is a link that opens in a new tab", async ({ page }) => {
   await mockResults(page);
   for (const c of [candidate, page1]) {
-    const link = page.getByRole("link", { name: new RegExp(c.title) });
+    const link = page.getByRole("link", { name: c.title });
     await expect(link).toHaveAttribute("href", c.url);
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", /noopener/);

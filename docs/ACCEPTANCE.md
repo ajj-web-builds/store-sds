@@ -57,6 +57,17 @@ Tested as "AC-1:" to "AC-9:" in tests/unit/public-add.test.ts and tests/e2e/publ
 | AC-P4-8 | A PDF that is already stored (same SHA-256, active or archived, samples included) is not added again. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
 | AC-P4-9 | Public search and add keep the safe fetch rules, PDF type check and 4 MiB limit. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
 
+## Phase 5: view online results (issue #18)
+Tested as "P18 AC-n:" in tests/e2e/public-add.spec.ts. IDs are prefixed P5 here.
+| ID | Criterion | Spec ref | Test |
+| --- | --- | --- | --- |
+| AC-P5-1 | Each online result title is a link that opens in a new tab. | P-14 | tests/e2e/public-add.spec.ts |
+| AC-P5-2 | A web-page result shows a notice that it will not be saved unless a PDF is uploaded. | P-14 | tests/e2e/public-add.spec.ts |
+| AC-P5-3 | A direct PDF result can still be added with Add, without signing in. | P-14 | tests/e2e/public-add.spec.ts |
+| AC-P5-4 | Opening or showing a web-page result does not save it (no Add for it). | P-14 | tests/e2e/public-add.spec.ts |
+| AC-P5-5 | Editor sign-in and the unlinked editor are unchanged. | P-8, P-14 | tests/e2e/public-add.spec.ts (P4 tests) |
+| AC-P5-6 | Checks pass; screenshots at 390 and 1280 in docs/screenshots/online-results-*.png. | - | CI |
+
 ## Always-on quality gates (enforced by CI)
 - Lint, typecheck, unit tests and build pass.
 - Lighthouse performance, accessibility and best-practices are 90 or more.
