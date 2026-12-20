@@ -226,3 +226,56 @@ test("AC-27: settings update the home page, chemical page and /qr poster, then a
     }
   }
 });
+
+test("AC-1 AC-2 AC-3 AC-6: home emergency numbers each sit on their own line at 390px and never split", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "settings are shared state; run once");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  await expect(page.getByLabel("Store name")).not.toHaveValue("");
+  const original = await page.getByLabel(/Emergency number \d+ name/).count();
+  const save = async (extra: number) => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await page.goto("/editor");
+      await page.getByRole("button", { name: "Test sign-in" }).click();
+      await expect(page.getByLabel("Store name")).not.toHaveValue("");
+      while ((await page.getByLabel(/Emergency number \d+ name/).count()) > original) {
+        await page.getByRole("button", { name: /Remove emergency number/ }).last().click();
+      }
+      for (let i = 0; i < extra; i++) {
+        await page.getByRole("button", { name: "Add emergency number" }).click();
+        const n = await page.getByLabel(/Emergency number \d+ name/).count();
+        await page.getByLabel(`Emergency number ${n} name`).fill(`E2E Line ${i + 1}`);
+        await page.getByLabel(`Emergency number ${n} phone`).fill(`1-800-555-01${90 + i}`);
+      }
+      await page.getByRole("button", { name: "Update settings" }).click();
+      await expect(page.getByRole("status")).not.toBeEmpty();
+      if ((await page.getByRole("status").textContent())?.includes("Settings saved")) return;
+    }
+    throw new Error("Could not save settings after retries");
+  };
+  try {
+    await save(2);
+    await page.goto("/");
+    const box = page.getByTestId("emergency-numbers");
+    await expect(box.getByText("Emergency:")).toBeVisible();
+    await expect(box).not.toContainText("·");
+    const items = box.getByRole("listitem");
+    expect(await items.count()).toBe(original + 2);
+    const tops: number[] = [];
+    for (const i of [original, original + 1]) {
+      const item = items.nth(i);
+      const phone = item.locator("span");
+      const pb = (await phone.boundingBox())!;
+      const lineHeight = await phone.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+      expect(pb.height).toBeLessThanOrEqual(lineHeight + 1);
+      tops.push((await item.boundingBox())!.y);
+    }
+    expect(tops[1]).toBeGreaterThan(tops[0]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    // Also at 360px.
+    await page.setViewportSize({ width: 360, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  } finally {
+    await save(0);
+  }
+});
