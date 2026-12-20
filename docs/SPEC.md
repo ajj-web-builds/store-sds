@@ -29,6 +29,7 @@ Devices: phone first (390px, often from a QR scan), also desktop (1280px).
 | P-10 | Edit and archive | Editors edit metadata; archive hides a chemical from search and binder without deleting the PDF; restore brings it back. Change log (who, when, what) kept in the catalog. | Must | 2 |
 | P-11 | Web SDS lookup | Editors search by product name; the server queries DuckDuckGo Lite and lists candidate SDS links. Editors can also paste a manufacturer PDF URL. The server fetches it with SSRF guards, checks it is a PDF, extracts suggestions, shows a preview, and saves on confirm. See ADR-0007. | Must | 3 |
 | P-12 | QR code and poster | QR code for the store link, shown in a modal and on a printable poster page (`/qr`) for the chemical cabinet or office wall. | Must | 3 |
+| P-14 | Public search and add | (Issue #13) Anyone with the link can search stored sheets first, then search online (same DuckDuckGo Lite lookup), add a found sheet, or upload a PDF, with no sign-in (`POST /api/public/lookup`, `POST /api/public/add`). Add-only: nothing public can edit, replace, archive, restore, delete or change settings. A PDF whose SHA-256 is already stored is not added again. Same safe fetch rules, PDF check and 4 MiB limit as the editor. Auto-fill (including NFPA and HMIS ratings) is saved as read; category is "Other" and location empty until an editor sets them. `/editor` keeps the Google sign-in and is linked from no public page. See ADR-0015. | Must | 4 |
 | P-13 | Settings | Editors set the binder site name and emergency numbers shown on the cover and cards. | Should | 3 |
 
 ## Design direction
@@ -42,7 +43,7 @@ Stored through `lib/storage` only:
 - **Local filesystem** (`.data/`, gitignored) when no token is set and the disk is writable (local dev).
 - **Bundled samples** (read-only) otherwise, including CI and Playwright.
 
-Reads are open to anyone with the link. Writes only through editor API routes that verify the THB Google ID token. No personal data beyond the editor's email in the change log.
+Reads are open to anyone with the link. Public users can only add (`/api/public/*`, ADR-0015). All other writes only through editor API routes that verify the THB Google ID token. No personal data beyond the editor's email in the change log.
 
 ## Integrations
 - Google Identity Services (Phase 2): `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. Script loaded on demand on the editor page only. CSP allows `accounts.google.com` like food-recon.

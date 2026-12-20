@@ -43,6 +43,20 @@ Source of truth: issue #1. Tests include the ID in their name (for example "AC-4
 | AC-26 | QR code for the store link in a modal and a printable `/qr` poster page; generated locally with no third-party QR service. | P-12 | tests/e2e/qr.spec.ts |
 | AC-27 | Editors set binder site name and emergency numbers; cover and cards use them. | P-13 | tests/unit/settings.test.ts, tests/e2e/editor.spec.ts |
 
+## Phase 4: public search and add (issue #13)
+Tested as "AC-1:" to "AC-9:" in tests/unit/public-add.test.ts and tests/e2e/public-add.spec.ts. IDs are prefixed P4 here to stay unique.
+| ID | Criterion | Spec ref | Test |
+| --- | --- | --- | --- |
+| AC-P4-1 | `/editor` still requires the @teamhoneybadger.com Google sign-in. Signed-out edit requests are refused. | P-8 | tests/e2e/public-add.spec.ts |
+| AC-P4-2 | No public page, header, footer, binder, QR page or sitemap links to the editor. | P-14 | tests/e2e/public-add.spec.ts |
+| AC-P4-3 | Public search shows stored matches first, then the online search. | P-14 | tests/e2e/public-add.spec.ts |
+| AC-P4-4 | A store user can search online from public search without signing in. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
+| AC-P4-5 | A store user can add a found online sheet without signing in; auto-filled NFPA and HMIS ratings are kept. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
+| AC-P4-6 | A store user can upload a PDF and add it without signing in. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
+| AC-P4-7 | A public add cannot edit, replace, archive, restore or delete a stored chemical or change settings; those still need the editor sign-in. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
+| AC-P4-8 | A PDF that is already stored (same SHA-256, active or archived, samples included) is not added again. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
+| AC-P4-9 | Public search and add keep the safe fetch rules, PDF type check and 4 MiB limit. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
+
 ## Always-on quality gates (enforced by CI)
 - Lint, typecheck, unit tests and build pass.
 - Lighthouse performance, accessibility and best-practices are 90 or more.

@@ -2,6 +2,13 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
+## ADR-0015: Public add-only routes next to the editor sign-in
+- **Date:** 2026-12-20
+- **Status:** Accepted
+- **Context:** Anthony wants every store user to search online and add a sheet or upload a PDF without signing in, while edit, archive, restore, delete and settings stay behind the THB Google sign-in, and `/editor` stays unlinked.
+- **Decision:** New routes `POST /api/public/lookup` and `POST /api/public/add` (JSON `{url}` or multipart `file`). They export only POST, so nothing public can edit or delete. A public add is one step: fetch (safe fetch) or read the PDF, check type and 4 MiB, skip it if its SHA-256 is already stored, auto-fill (ratings included), save as category "Other", logged as `public`. Version conflicts retry up to 3 times. No new dependencies.
+- **Consequences:** Anonymous writes are possible, so a bad actor could add junk sheets or fill storage. Editors can archive junk. There is no rate limit yet; add one (for example Vercel Firewall rules on `/api/public/*`) if abuse appears. Public adds never overwrite or remove anything.
+
 ## ADR-0014: NFPA and HMIS ratings on a chemical
 - **Date:** 2026-12-20
 - **Status:** Accepted (approved by Anthony Jimenez on 2026-12-20, issue #12)

@@ -26,6 +26,8 @@ Names are listed in .env.example (placeholders only). Set real values in Vercel 
 
 **Editing:** open `/editor`, sign in, upload a PDF, check the suggested fields, save. Archive hides a chemical from search, its page and the binder but keeps the PDF; Restore brings it back. Every change is in the catalog `changeLog` (editor email, time). If two editors save at once, the second sees "Reload the page" and nothing is overwritten.
 
+**Public adds (no new env vars):** store users add sheets from the home page. These show in the catalog change log as `public` with category "Other". To clean up junk, sign in at `/editor` and archive it. There is no rate limit; if abuse appears, add Vercel Firewall rules on `/api/public/*`.
+
 GitHub secret for the build agents: `CLAUDE_CODE_OAUTH_TOKEN` (Claude Code workflow).
 
 ## Monitoring
