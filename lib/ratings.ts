@@ -65,14 +65,30 @@ function ppeAfter(win: string): string {
 const AS_SOLD = /as[- ]sold/i;
 const AT_USE = /at[- ]use[- ]dilution|use[- ]dilution|product\s+at[- ]use|diluted\s+product|as\s+diluted/i;
 
-/** The part of the sheet that holds as-sold ratings: cut the use-dilution part away (AC-3). */
-function asSoldRegion(text: string): string {
-  const sold = AS_SOLD.exec(text);
-  const from = sold ? sold.index : 0;
-  const rest = text.slice(from + (sold ? sold[0].length : 0));
-  const use = AT_USE.exec(rest);
-  if (!sold && use) return text.slice(0, from + use.index);
-  return use ? rest.slice(0, use.index) : rest;
+/**
+ * Places where as-sold ratings may sit (AC-3). Each "as sold" heading opens a region that ends at the next use-dilution
+ * heading, so those words in an earlier section only cut their own region. If the ratings labels have no as-sold heading
+ * in front of them, the whole sheet is used, cut at a use-dilution heading that follows the first label.
+ */
+function asSoldRegions(text: string): string[] {
+  const out: string[] = [];
+  for (const sold of text.matchAll(new RegExp(AS_SOLD.source, "gi"))) {
+    const rest = text.slice((sold.index ?? 0) + sold[0].length);
+    const use = AT_USE.exec(rest);
+    out.push(use ? rest.slice(0, use.index) : rest);
+  }
+  const idx = text.search(/\b(?:HMIS|NFPA)\b/i);
+  const at = idx < 0 ? text.length : idx;
+  const before = text.slice(Math.max(0, at - 200), at);
+  const lastUse = [...before.matchAll(new RegExp(AT_USE.source, "gi"))].pop();
+  const lastSold = [...before.matchAll(new RegExp(AS_SOLD.source, "gi"))].pop();
+  const belongsToUse = !!lastUse && (!lastSold || (lastUse.index ?? 0) > (lastSold.index ?? 0));
+  if (!belongsToUse) {
+    const after = text.slice(at);
+    const use = AT_USE.exec(after);
+    out.push(use ? text.slice(0, at + use.index) : text);
+  }
+  return out;
 }
 
 const LABEL = /\b(HMIS|NFPA)\b/gi;
@@ -89,12 +105,48 @@ function windows(region: string, system: "HMIS" | "NFPA"): string[] {
   return out;
 }
 
+// Grouped charts: some sheets print the labels first and the numbers together afterwards, e.g.
+// "Flammability Health Instability 2 0 0" (NFPA) and "FLAMMABILITY PHYSICAL HAZARD HEALTH 0 0 2*" (HMIS).
+const G_LABEL = String.raw`(flammability|health|instability|physical(?:\s+hazards?)?)`;
+const G_VAL = String.raw`([0-4]\*?)(?![\d.])`;
+const SPECIAL_CODE = String.raw`(?:\s+(OX|OXY|W|SA|COR|ACID|ALK))(?![A-Za-z])`;
+
+/** First grouped chart of the given system, in the order it appears. The first one is the as-sold chart. */
+function groupedChart(text: string, system: "NFPA" | "HMIS"): Record<string, string> | null {
+  const re = new RegExp(`\\b${G_LABEL}\\s+${G_LABEL}\\s+${G_LABEL}\\s+${G_VAL}\\s+${G_VAL}\\s+${G_VAL}(${SPECIAL_CODE})?`, "gi");
+  for (const m of text.matchAll(re)) {
+    const labels = [m[1], m[2], m[3]].map((l) => l.toLowerCase().replace(/\s+.*/, ""));
+    if (new Set(labels).size !== 3) continue;
+    const isHmis = labels.includes("physical");
+    if (isHmis !== (system === "HMIS") || (!isHmis && !labels.includes("instability"))) continue;
+    const vals = [m[4], m[5], m[6]];
+    const out: Record<string, string> = {};
+    labels.forEach((l, i) => {
+      out[l] = system === "HMIS" && l !== "health" ? vals[i].replace("*", "") : vals[i];
+    });
+    if (system === "NFPA") {
+      out.health = out.health.replace("*", "");
+      out.flammability = out.flammability.replace("*", "");
+      out.instability = out.instability.replace("*", "");
+      out.special = m[8] && m[8] === m[8].toUpperCase() ? m[8] : "";
+    }
+    return out;
+  }
+  return null;
+}
+
 /** AC-2 to AC-7: as-sold NFPA and HMIS ratings from text. Missing, unreadable or unsure values stay "". */
 export function ratingsFromText(rawText: string): Ratings {
   const out = emptyRatings();
   try {
-    const region = asSoldRegion(rawText.replace(/\s+/g, " "));
-    for (const w of windows(region, "NFPA")) {
+    const flat = rawText.replace(/\s+/g, " ");
+    const gn = groupedChart(flat, "NFPA");
+    if (gn) out.nfpa = { health: gn.health, flammability: gn.flammability, instability: gn.instability, special: gn.special };
+    const gh = groupedChart(flat, "HMIS");
+    if (gh) out.hmis = { health: gh.health, flammability: gh.flammability, physical: gh.physical, ppe: "" };
+    if (gn && gh) return out;
+    const regions = asSoldRegions(flat);
+    for (const w of gn ? [] : regions.flatMap((r) => windows(r, "NFPA"))) {
       const v: NfpaRatings = {
         health: valueAfter(w, "health"),
         flammability: valueAfter(w, "flammability|fire"),
@@ -106,7 +158,7 @@ export function ratingsFromText(rawText: string): Ratings {
         break;
       }
     }
-    for (const w of windows(region, "HMIS")) {
+    for (const w of gh ? [] : regions.flatMap((r) => windows(r, "HMIS"))) {
       const v: HmisRatings = {
         health: valueAfter(w, "health", { chronic: true }),
         flammability: valueAfter(w, "flammability"),

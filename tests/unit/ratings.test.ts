@@ -114,3 +114,35 @@ describe("catalog reading keeps ratings", () => {
     expect(cat?.chemicals[1]).not.toHaveProperty("ratings");
   });
 });
+
+describe("grouped chart layout (labels first, numbers together)", () => {
+  const HEAD = "SECTION 16 Product AS SOLD NFPA: HMIS III: Product AT USE DILUTION ";
+  it("AC-2, AC-3: reads the as-sold group and keeps the chronic mark", () => {
+    const r = ratingsFromText(HEAD + "Flammability Health Instability 2 0 0 FLAMMABILITY PHYSICAL HAZARD HEALTH 0 0 2*");
+    expect(r.nfpa).toEqual({ health: "0", flammability: "2", instability: "0", special: "" });
+    expect(r.hmis).toEqual({ health: "2*", flammability: "0", physical: "0", ppe: "" });
+  });
+  it("AC-2: maps values by label order", () => {
+    const r = ratingsFromText("Flammability Health Instability 3 1 0 FLAMMABILITY PHYSICAL HAZARD HEALTH 3 0 1");
+    expect(r.nfpa).toMatchObject({ flammability: "3", health: "1", instability: "0" });
+    expect(r.hmis).toMatchObject({ flammability: "3", physical: "0", health: "1" });
+  });
+  it("AC-5: keeps OX when printed after the NFPA numbers", () => {
+    const r = ratingsFromText("Flammability Health Instability 0 3 3 OX FLAMMABILITY PHYSICAL HAZARD HEALTH 0 3 3");
+    expect(r.nfpa).toEqual({ health: "3", flammability: "0", instability: "3", special: "OX" });
+    expect(r.hmis).toMatchObject({ health: "3", physical: "3" });
+  });
+  it("AC-3: uses the first (as-sold) group when a use-dilution group follows", () => {
+    const r = ratingsFromText(HEAD + "Flammability Health Instability 3 3 0 FLAMMABILITY PHYSICAL HAZARD HEALTH 3 2 3 Flammability Health Instability 0 1 0 FLAMMABILITY PHYSICAL HAZARD HEALTH 0 0 1");
+    expect(r.nfpa).toMatchObject({ flammability: "3", health: "3" });
+    expect(r.hmis).toMatchObject({ health: "3", physical: "2" });
+  });
+  it("AC-3: earlier as-sold / use-dilution words in another section do not hide the later charts", () => {
+    const r = ratingsFromText("SECTION 2 Product AS SOLD may irritate. Product AT USE DILUTION is mild. SECTION 16 NFPA Health: 2 Flammability: 0 Instability: 0 HMIS III Health: 2* Flammability: 0 Physical Hazard: 0");
+    expect(r.nfpa.health).toBe("2");
+    expect(r.hmis.health).toBe("2*");
+  });
+  it("AC-6: stays empty when the labels have no numbers", () => {
+    expect(hasRatings(ratingsFromText("Product AS SOLD NFPA: HMIS III: Product AT USE DILUTION"))).toBe(false);
+  });
+});

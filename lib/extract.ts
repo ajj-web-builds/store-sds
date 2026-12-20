@@ -12,7 +12,7 @@ export type Suggestions = {
   ratings: Ratings;
 };
 
-const MAX_PAGES = 8;
+const MAX_PAGES = 20; // Section 16 (ratings) can sit past page 8 on 9 to 12 page sheets
 const TIMEOUT_MS = 15_000;
 
 export function emptySuggestions(): Suggestions {
