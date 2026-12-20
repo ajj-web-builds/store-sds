@@ -99,16 +99,169 @@ function sectionsOf(text: string): Sections {
   return { s1: text.slice(s1Start, s1End), s2 };
 }
 
-function pictogramsFrom(s2: string): string[] {
-  const codes = new Set<string>(s2.match(/\bGHS0[1-9]\b/g) ?? []);
-  if (codes.size === 0) {
-    const label = /pictograms?\s*(?:\(s\))?\s*[:\-–]\s*(.{0,120}?)(?=signal word|hazard statements?|precaution|$)/i.exec(s2);
-    const seg = label ? label[1].trim() : "";
-    if (seg && !/^(?:none|no\b|not\b|n\/?a)/i.test(seg)) {
-      for (const [re, code] of PICTOGRAM_WORDS) if (re.test(seg)) codes.add(code);
+type Cat = { n: number; l: string };
+type Hit = { term: string; cat: Cat | null; after: string };
+
+const NO_ANSWER = /^[\s:\-–=,|]*(?:not\s+(?:classified|applicable|hazardous|determined)|no\s+data|n\/a|none\b|no\b|non[- ]hazardous)/i;
+const NEGATED_BEFORE = /\b(?:not|no|non|without)[\s-]+(?:classified\s+(?:as\s+)?(?:an?\s+)?|considered\s+(?:an?\s+)?)?$/i;
+
+/** Drops a route or exposure word after a class name ("(oral)", "- single exposure") so the category can be read. */
+function stripRoute(w: string): string {
+  return w
+    .replace(/^\s*[:\-–=,]?\s*\((?:oral|dermal|inhalation|inhal\.?|skin|eyes?|single[^)]*|repeated[^)]*|se|re)\)/i, "")
+    .replace(/^\s*[:\-–,]?\s*(?:oral|dermal|inhalation|single exposure|repeated exposure|se|re)\b/i, "");
+}
+
+/** Reads "Category 1A", "Cat. 2" or a bare "1B" right after a class name. Never reads numbers like "2,500". */
+function catOf(after: string): Cat | null {
+  const w = stripRoute(after).slice(0, 25);
+  const m = /(?:category|cat\.?)\s*(\d)(?![\d,.]*\d)([abc])?\b/i.exec(w) ?? /^[\s:\-–=,]*(\d)(?![\d,.]*\d)([abc])?\b/i.exec(w);
+  return m ? { n: +m[1], l: (m[2] ?? "").toLowerCase() } : null;
+}
+
+/** Finds a class name in the classification text, skipping "not classified" and "no ..." answers. */
+function hits(c: string, re: RegExp): Hit[] {
+  const out: Hit[] = [];
+  for (const m of c.matchAll(new RegExp(re.source, "gi"))) {
+    const i = m.index ?? 0;
+    const after = c.slice(i + m[0].length, i + m[0].length + 45).split(";")[0];
+    if (NEGATED_BEFORE.test(c.slice(Math.max(0, i - 30), i))) continue;
+    if (NO_ANSWER.test(stripRoute(after))) continue;
+    out.push({ term: m[0], cat: catOf(after), after });
+  }
+  return out;
+}
+
+/**
+ * Pictograms from the Section 2 classification text (OSHA HCS quick card, OSHA 3491-08R).
+ * Only Section 2 is read, and the hazard statement and precaution text is left out. Each pictogram appears once.
+ */
+function pictogramsFromClassification(s2: string): string[] {
+  const c = s2
+    .replace(/hazard\s+statement(?:\(s\)|s)?[\s\S]*?(?=precaution|signal word|pictogram|$)/gi, " ")
+    .split(/precaution/i)[0]
+    .toLowerCase();
+  const out = new Set<string>();
+  let skull = false;
+  let exAcute = false; // acute toxicity category 4
+  let exIrritation = false; // skin or eye irritation
+  let exSkinSens = false;
+  let exOther = false; // narcotic effects, respiratory tract irritation, STOT SE 3
+  let corrSkinEye = false; // skin corrosion or serious eye damage
+  let respSens = false;
+
+  // Health hazard (GHS08)
+  for (const h of hits(c, /carcinogen\w*|\bcarc\./)) if (h.cat && h.cat.n <= 2) out.add("GHS08");
+  for (const h of hits(c, /germ\s+cell\s+mutagenicity|mutagenicity|\bmuta\./)) if (h.cat && h.cat.n <= 2) out.add("GHS08");
+  for (const h of hits(c, /reproductive\s+tox\w*|\brepr\./)) if (h.cat && h.cat.n <= 2) out.add("GHS08");
+  for (const h of hits(c, /aspiration\s+(?:hazard|toxicity)|asp\.?\s*tox\.?/)) if (h.cat?.n === 1) out.add("GHS08");
+  for (const h of hits(c, /resp(?:iratory|\.)\s+sens\w*\.?/)) {
+    if (!h.cat || h.cat.n === 1) {
+      out.add("GHS08");
+      respSens = true;
     }
   }
-  return [...codes].sort();
+  for (const h of hits(c, /\bstot\b|(?:specific\s+)?target\s+organ\s+(?:systemic\s+)?tox\w*/)) {
+    if (h.cat && h.cat.n <= 2) out.add("GHS08");
+    else if (h.cat?.n === 3) exOther = true;
+  }
+  if (/narcotic\s+effects|respiratory\s+tract\s+irritation|respiratory\s+irritation/.test(c)) exOther = true;
+
+  // Acute toxicity: skull for categories 1 to 3, exclamation mark for category 4
+  for (const h of hits(c, /acute\s+tox(?:icity|\.)?/)) {
+    if (!h.cat) continue;
+    if (h.cat.n <= 3) skull = true;
+    else if (h.cat.n === 4) exAcute = true;
+  }
+
+  // Skin corrosion / irritation
+  for (const h of hits(c, /skin\s+(?:corr(?:osion|\.)?(?:\s*\/\s*(?:skin\s+)?irrit(?:ation|\.)?)?|irrit(?:ation|\.)?)/)) {
+    const corr = /corr/.test(h.term);
+    const irr = /irrit/.test(h.term);
+    const n = h.cat?.n;
+    if (corr && !irr) {
+      if (n === undefined || n === 1) corrSkinEye = true;
+    } else if (corr && irr) {
+      if (n === 1) corrSkinEye = true;
+      else if (n === 2) exIrritation = true;
+    } else if (n === undefined || n === 2) exIrritation = true;
+  }
+  // Serious eye damage / eye irritation (Category 2B gets no pictogram)
+  for (const h of hits(c, /(?:serious\s+)?eye\s+(?:dam(?:age|\.)?|irrit(?:ation|\.)?)(?:\s*\/\s*(?:eye\s+)?irrit(?:ation|\.)?)?/)) {
+    const dam = /dam/.test(h.term);
+    const irr = /irrit/.test(h.term);
+    const n = h.cat?.n;
+    const b = h.cat?.l === "b";
+    if (dam && !irr) {
+      if (n === undefined || n === 1) corrSkinEye = true;
+      else if (n === 2 && !b) exIrritation = true;
+    } else if (dam && irr) {
+      if (n === 1) corrSkinEye = true;
+      else if (n === 2 && !b) exIrritation = true;
+    } else if (n === undefined || (n === 2 && !b)) exIrritation = true;
+    else if (n === 1) corrSkinEye = true;
+  }
+  // Skin sensitizer (includes the combined "respiratory or skin sensitization" heading)
+  for (const h of hits(c, /skin\s+sens\w*\.?/)) if (!h.cat || h.cat.n === 1) exSkinSens = true;
+
+  // Corrosive to metals: corrosion pictogram, but it does not remove an irritation exclamation mark
+  if (hits(c, /corrosive\s+to\s+metals?|\bmet\.\s*corr\.?/).length > 0) out.add("GHS05");
+
+  // Physical hazards
+  for (const h of hits(c, /flam(?:mable|\.)\s*(?:liquids?|liq\.?|solids?|sol\.?|gas(?:es)?|aerosols?|aer\.?)/)) {
+    const n = h.cat?.n;
+    if (n === undefined) continue;
+    const t = h.term;
+    if ((/liq/.test(t) && n <= 3) || (/sol/.test(t) && n <= 2) || (/gas/.test(t) && n === 1) || (/aer/.test(t) && n <= 2)) out.add("GHS02");
+  }
+  if (hits(c, /pyrophoric\s+(?:liquids?|solids?|gas\w*)|\bpyr\.\s*(?:liq|sol|gas)\w*\.?|self[- ]heating(?:\s+(?:substances?|mixtures?))?|\bself-heat\.|in\s+contact\s+with\s+water\s+emit\w*\s+flammable\s+gas\w*|desensiti[sz]ed\s+explosives?|\bdesens\.\s*expl\.?/).length > 0) out.add("GHS02");
+  for (const h of hits(c, /self[- ]reactive(?:\s+(?:substances?|mixtures?))?|\bself-react\.|organic\s+peroxides?|\borg\.\s*perox\.?/)) {
+    const type = /\btype\s*([a-g])\b/i.exec(h.after.slice(0, 25))?.[1]?.toLowerCase();
+    if (type === "g") continue;
+    // Without a printed type only the flame is suggested.
+    if (type === "a" || type === "b") out.add("GHS01");
+    if (type !== "a") out.add("GHS02");
+  }
+  for (const h of hits(c, /(?<!desensiti[sz]ed\s)explosives?\b|\bexpl\./)) {
+    if (/(?:division\s*)?1\.[1-4]\b|unstable/.test(h.after.slice(0, 30)) || /unstable/.test(h.term)) out.add("GHS01");
+  }
+  if (hits(c, /gases?\s+under\s+pressure|\bpress\.\s*gas|chemicals?\s+under\s+pressure|(?:compressed|liquefied|dissolved)\s+gas\w*/).length > 0) out.add("GHS04");
+  for (const h of hits(c, /oxidi[sz]ing\s+(?:liquids?|solids?|gas(?:es)?)|\box\.\s*(?:liq|sol|gas)\w*\.?/)) {
+    if (!h.cat || h.cat.n <= 3) out.add("GHS03");
+  }
+
+  // Environment: aquatic toxicity category 1 (acute or chronic) or chronic category 2
+  for (const h of hits(c, /aquatic(?:\s+(?:acute|chronic|toxicity|hazard|environment))*/)) {
+    const chronic = /chronic/.test(h.term) || /chronic/.test(h.after.slice(0, 40));
+    // "Hazardous to the aquatic environment, long-term (chronic) - Category 1" puts the category further away.
+    const far = /(?:category|cat\.?)\s*(\d)(?![\d,.]*\d)/i.exec(h.after);
+    const n = far ? +far[1] : h.cat?.n;
+    if (n === 1 || (n === 2 && chronic)) out.add("GHS09");
+  }
+
+  // Precedence: the stricter pictogram wins, so each appears once.
+  if (skull) out.add("GHS06");
+  if (corrSkinEye) out.add("GHS05");
+  const exclaim = (exAcute && !skull) || (exIrritation && !corrSkinEye && !respSens) || (exSkinSens && !respSens) || exOther;
+  if (exclaim) out.add("GHS07");
+  return [...out].sort();
+}
+
+function pictogramsFrom(s2: string): string[] {
+  if (!s2) return [];
+  // The sheet's own printed pictogram codes or label words win over the classification.
+  const printed = new Set<string>(s2.match(/\bGHS0[1-9]\b/g) ?? []);
+  if (printed.size > 0) return [...printed].sort();
+  const label = /pictograms?\s*(?:\(s\))?\s*[:\-–]\s*(.{0,120}?)(?=signal word|hazard statements?|precaution|$)/i.exec(s2);
+  const seg = label ? label[1].trim() : "";
+  if (seg) {
+    if (/^(?:none|no\b|not\b|n\/?a)/i.test(seg)) return [];
+    const words = new Set<string>();
+    for (const [re, code] of PICTOGRAM_WORDS) if (re.test(seg)) words.add(code);
+    if (words.size > 0) return [...words].sort();
+  }
+  // Image-only pictograms: use the Section 2 classification text.
+  return pictogramsFromClassification(s2);
 }
 
 /** First sentence of a statement body; stops at a period, or at a following label word when no period is printed. */

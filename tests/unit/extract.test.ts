@@ -74,7 +74,7 @@ describe("extraction accuracy (issue #10)", () => {
     expect(suggestFromText("Section 2. Hazard identification Pictograms: Not applicable Section 3. Composition GHS05").pictograms).toEqual([]);
   });
 
-  it("AC-3: image-only pictograms stay empty instead of guessed", () => {
+  it("AC-3: with no pictogram text and no classification, nothing is guessed", () => {
     const s = suggestFromText("Section 1. Identification Product name: Y Section 2. Hazard identification Signal word: Danger Hazard statements: H314 Causes severe skin burns. Section 3. Composition");
     expect(s.pictograms).toEqual([]);
     expect(s.signalWord).toBe("DANGER");
@@ -184,6 +184,54 @@ describe("extraction accuracy (issue #10)", () => {
     expect(s.signalWord).toBe("DANGER");
     expect(s.hazardStatements).toEqual(["H315 Causes skin irritation."]);
     expect(s.pictograms).toEqual(["GHS07"]);
+  });
+
+  // Item 1: pictograms from the Section 2 classification text (OSHA HCS quick card precedence).
+  const pics = (classification: string, label = "") =>
+    suggestFromText(`Section 1. Identification Product name: T Section 2. Hazard identification Classification: ${classification} ${label} Signal word: Danger Section 3. Composition Section 7. Handling Corrosive to metals Category 1`).pictograms;
+
+  it("AC-3 (item 1): image-only sheets get pictograms from the Section 2 classification", () => {
+    expect(pics("Aspiration hazard Category 1, Skin sensitization Category 1")).toEqual(["GHS07", "GHS08"]);
+    expect(pics("Skin sensitization Category 1, Eye irritation Category 2A")).toEqual(["GHS07"]);
+    expect(pics("Oxidizing solids Category 2, Skin corrosion Category 1B, Serious eye damage Category 1, Acute toxicity (oral) Category 3, Skin irritation Category 2")).toEqual([
+      "GHS03",
+      "GHS05",
+      "GHS06",
+    ]);
+    expect(pics("Flammable liquids Category 2, Gases under pressure, Aquatic Acute 1")).toEqual(["GHS02", "GHS04", "GHS09"]);
+    expect(pics("Explosives Division 1.1, Self-reactive substances Type B")).toEqual(["GHS01", "GHS02"]);
+  });
+
+  it("AC-3 (item 1): precedence keeps each pictogram once and the stricter one wins", () => {
+    expect(pics("Acute toxicity (oral) Category 4")).toEqual(["GHS07"]);
+    expect(pics("Acute toxicity (oral) Category 4, Acute toxicity (dermal) Category 3")).toEqual(["GHS06"]);
+    expect(pics("Skin corrosion Category 1A, Skin irritation Category 2, Eye irritation Category 2A")).toEqual(["GHS05"]);
+    expect(pics("Respiratory sensitization Category 1, Skin sensitization Category 1, Eye irritation Category 2A")).toEqual(["GHS08"]);
+    // Corrosive to metals alone does not remove the irritation exclamation mark.
+    expect(pics("Corrosive to metals Category 1, Skin irritation Category 2, Eye irritation Category 2A")).toEqual(["GHS05", "GHS07"]);
+  });
+
+  it("AC-3 (item 1): accepts abbreviated wording and ignores 2B, not classified and out-of-range categories", () => {
+    expect(pics("Asp. Tox. 1, Skin Sens. 1")).toEqual(["GHS07", "GHS08"]);
+    expect(pics("Skin corrosion : Category 1A")).toEqual(["GHS05"]);
+    expect(pics("Serious eye damage")).toEqual(["GHS05"]);
+    expect(pics("Corrosive to Metals – Category 1")).toEqual(["GHS05"]);
+    expect(pics("Specific target organ toxicity (single exposure) Category 3")).toEqual(["GHS07"]);
+    expect(pics("STOT RE 2, Carcinogenicity Category 2")).toEqual(["GHS08"]);
+    expect(pics("Eye irritation Category 2B")).toEqual([]);
+    expect(pics("Flammable liquids Category 4, Aquatic Chronic 3, Acute toxicity (oral) Category 5")).toEqual([]);
+    expect(pics("Aspiration hazard: Not classified. Carcinogenicity: Not classified. Skin irritation: Not classified")).toEqual([]);
+    expect(pics("Acute toxicity estimate (oral) 2,500 mg/kg")).toEqual([]);
+  });
+
+  it("AC-2 (item 1): not hazardous or no classification gives none, and words outside Section 2 never count", () => {
+    expect(suggestFromText("Section 2. Hazard identification This product is not classified as hazardous. Signal word: None Section 3. Composition").pictograms).toEqual([]);
+    expect(pics("")).toEqual([]);
+  });
+
+  it("AC-1 (item 1): the sheet's own pictogram label wins over the classification", () => {
+    expect(pics("Skin irritation Category 2", "Pictograms: Corrosion")).toEqual(["GHS05"]);
+    expect(pics("Skin corrosion Category 1B", "Pictograms: None")).toEqual([]);
   });
 
   it("AC-9: extraction is pure and touches no storage, so saved chemicals are unchanged", async () => {
