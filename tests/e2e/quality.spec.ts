@@ -75,3 +75,11 @@ test("D-AC-1: dark navy background", async ({ page }) => {
   await page.goto("/");
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(11, 27, 58)");
 });
+
+test("D-AC-4: hero keeps search above the fold at 390px and cards have a category band", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const box = await page.locator("#q").boundingBox();
+  expect(box!.y + box!.height).toBeLessThan(844);
+  await expect(page.getByTestId("card-band").first()).toBeVisible();
+});
