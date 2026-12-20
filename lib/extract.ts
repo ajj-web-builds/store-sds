@@ -149,6 +149,7 @@ function pictogramsFromClassification(s2: string): string[] {
   let exOther = false; // narcotic effects, respiratory tract irritation, STOT SE 3
   let corrSkinEye = false; // skin corrosion or serious eye damage
   let respSens = false;
+  let corrMetals = false; // corrosive to metals
 
   // Health hazard (GHS08)
   for (const h of hits(c, /carcinogen\w*|\bcarc\./)) if (h.cat && h.cat.n <= 2) out.add("GHS08");
@@ -204,8 +205,8 @@ function pictogramsFromClassification(s2: string): string[] {
   // Skin sensitizer (includes the combined "respiratory or skin sensitization" heading)
   for (const h of hits(c, /skin\s+sens\w*\.?/)) if (!h.cat || h.cat.n === 1) exSkinSens = true;
 
-  // Corrosive to metals: corrosion pictogram, but it does not remove an irritation exclamation mark
-  if (hits(c, /corrosive\s+to\s+metals?|\bmet\.\s*corr\.?/).length > 0) out.add("GHS05");
+  // Corrosive to metals: corrosion pictogram. Like any corrosion pictogram it drops the irritation exclamation mark (OSHA HCS App. C.2.1.3).
+  if (hits(c, /corrosive\s+to\s+metals?|\bmet\.\s*corr\.?/).length > 0) corrMetals = true;
 
   // Physical hazards
   for (const h of hits(c, /flam(?:mable|\.)\s*(?:liquids?|liq\.?|solids?|sol\.?|gas(?:es)?|aerosols?|aer\.?)/)) {
@@ -241,8 +242,9 @@ function pictogramsFromClassification(s2: string): string[] {
 
   // Precedence: the stricter pictogram wins, so each appears once.
   if (skull) out.add("GHS06");
-  if (corrSkinEye) out.add("GHS05");
-  const exclaim = (exAcute && !skull) || (exIrritation && !corrSkinEye && !respSens) || (exSkinSens && !respSens) || exOther;
+  const corrosion = corrSkinEye || corrMetals;
+  if (corrosion) out.add("GHS05");
+  const exclaim = (exAcute && !skull) || (exIrritation && !corrosion && !respSens) || (exSkinSens && !respSens) || exOther;
   if (exclaim) out.add("GHS07");
   return [...out].sort();
 }

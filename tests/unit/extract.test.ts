@@ -207,8 +207,10 @@ describe("extraction accuracy (issue #10)", () => {
     expect(pics("Acute toxicity (oral) Category 4, Acute toxicity (dermal) Category 3")).toEqual(["GHS06"]);
     expect(pics("Skin corrosion Category 1A, Skin irritation Category 2, Eye irritation Category 2A")).toEqual(["GHS05"]);
     expect(pics("Respiratory sensitization Category 1, Skin sensitization Category 1, Eye irritation Category 2A")).toEqual(["GHS08"]);
-    // Corrosive to metals alone does not remove the irritation exclamation mark.
-    expect(pics("Corrosive to metals Category 1, Skin irritation Category 2, Eye irritation Category 2A")).toEqual(["GHS05", "GHS07"]);
+    // Any corrosion pictogram, including corrosive to metals alone, drops the irritation exclamation mark (OSHA HCS C.2.1.3).
+    expect(pics("Corrosive to metals Category 1, Skin irritation Category 2, Eye irritation Category 2A")).toEqual(["GHS05"]);
+    // A different hazard keeps its exclamation mark.
+    expect(pics("Corrosive to metals Category 1, Skin irritation Category 2, Acute toxicity (oral) Category 4")).toEqual(["GHS05", "GHS07"]);
   });
 
   it("AC-3 (item 1): accepts abbreviated wording and ignores 2B, not classified and out-of-range categories", () => {
