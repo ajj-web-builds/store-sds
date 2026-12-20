@@ -47,6 +47,17 @@ function fit(text: string, font: PDFFont, size: number, width: number): string {
   return t;
 }
 
+/** Cover layout: the binder art starts at x=ART_X, so the site name must end before it. */
+export const COVER_ART_X = W - M - 118;
+export const COVER_NAME_MAX_WIDTH = COVER_ART_X - 12 - M;
+/** TOC: category/location column starts at M+400 and must end before the page-number column (W-M-28). */
+export const TOC_CATEGORY_MAX_WIDTH = W - M - 28 - (M + 400) - 6;
+
+/** Site name as drawn on the cover (truncated so it never reaches the binder art). */
+export function coverSiteName(name: string, font: PDFFont): string {
+  return fit(name, font, 22, COVER_NAME_MAX_WIDTH);
+}
+
 /**
  * Builds the binder: cover, alphabetized TOC, then each active SDS in TOC order (AC-6).
  * `getPdf` returns bytes for a chemical. Chemicals whose PDF is missing or unreadable are
@@ -100,10 +111,10 @@ export async function buildBinder(
   cover.drawRectangle({ x: 0, y: H - 220, width: W, height: 220, color: NAVY_RGB });
   cover.drawRectangle({ x: 0, y: H - 232, width: W, height: 12, color: rgb(1, 0.84, 0) });
   wheelStrip(cover, H - 256, 24);
-  binderArt(cover, W - M - 118, H - 205, 100, 150);
+  binderArt(cover, COVER_ART_X, H - 205, 100, 150);
   cautionEdge(cover, 0, 14);
   cover.drawText("Safety Data Sheet Binder", { x: M, y: H - 120, size: 34, font: bold, color: rgb(1, 0.84, 0) });
-  cover.drawText(fit(catalog.settings.siteName, bold, 22, W - 2 * M), { x: M, y: H - 170, size: 22, font: bold, color: rgb(1, 1, 1) });
+  cover.drawText(coverSiteName(catalog.settings.siteName, bold), { x: M, y: H - 170, size: 22, font: bold, color: rgb(1, 1, 1) });
   let y = H - 290;
   let current = cover;
   const line = (label: string, value: string) => {
@@ -148,7 +159,7 @@ export async function buildBinder(
       page.drawText(fit(e.chemical.name, bold, 10, 190), { x: M, y: ty, size: 10, font: bold });
       page.drawText(fit(e.chemical.manufacturer, font, 9, 130), { x: M + 200, y: ty, size: 9, font });
       page.drawText(fit(e.chemical.revisionDate, font, 9, 55), { x: M + 340, y: ty, size: 9, font });
-      page.drawText(fit(`${e.chemical.category} / ${e.chemical.location}`, font, 8, 105), { x: M + 400, y: ty, size: 8, font });
+      page.drawText(fit(`${e.chemical.category} / ${e.chemical.location}`, font, 8, TOC_CATEGORY_MAX_WIDTH), { x: M + 400, y: ty, size: 8, font });
       page.drawText(String(e.startPage), { x: W - M - 28, y: ty, size: 10, font: bold });
       ty -= 40;
     }
