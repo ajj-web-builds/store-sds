@@ -35,6 +35,7 @@ body {
 }
 
 @media print {
+  .caution-stripe { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   header, footer, .no-print { display: none !important; }
   body { background: #fff !important; color: #000 !important; }
 }

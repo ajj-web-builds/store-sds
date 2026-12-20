@@ -16,7 +16,7 @@ export function PrintPdfButton({ src, label }: { src: string; label: string }) {
   };
   return (
     <>
-      <button type="button" onClick={print} className="inline-flex min-h-14 items-center justify-center border-4 border-black bg-white px-6 text-lg font-black uppercase hover:bg-[#FFD500]">
+      <button type="button" onClick={print} className="inline-flex min-h-14 items-center justify-center t-lift border-4 border-white bg-[#142B55] px-6 text-lg font-black uppercase text-white hover:bg-[#1d3a70]">
         {label}
       </button>
       <iframe ref={frame} title="Print frame" aria-hidden="true" tabIndex={-1} className="hidden" />

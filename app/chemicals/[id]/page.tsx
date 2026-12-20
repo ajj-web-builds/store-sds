@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PrintPdfButton } from "@/components/PrintPdfButton";
 import { Pictogram } from "@/components/Pictogram";
 import { SignalBadge } from "@/components/SignalBadge";
+import { wedgeFor } from "@/lib/theme";
 import { getCatalog, getChemical } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function ChemicalPage({ params }: { params: Promise<{ id: s
       <div className="flex flex-col gap-4">
         <h1 className="text-4xl font-black uppercase">Chemical not found</h1>
         <p className="text-lg">We could not find that chemical. It may have been archived, or the link may be old.</p>
-        <Link href="/" className="inline-flex min-h-14 w-fit items-center border-4 border-black bg-[#FFD500] px-6 text-lg font-black uppercase">Search all chemicals</Link>
+        <Link href="/" className="inline-flex min-h-14 w-fit items-center border-4 border-white bg-[#FFD500] px-6 text-lg font-black uppercase text-[#0B1B3A]">Search all chemicals</Link>
       </div>
     );
   }
@@ -34,16 +35,19 @@ export default async function ChemicalPage({ params }: { params: Promise<{ id: s
     ["Emergency phone", c.emergencyPhone],
     ["PPE", c.ppe],
   ];
+  const w = wedgeFor(c.category);
   return (
     <div className="flex flex-col gap-6">
-      <Link href="/" className="inline-flex min-h-11 w-fit items-center font-black underline underline-offset-4">← All chemicals</Link>
-      <h1 className="text-4xl font-black uppercase leading-none tracking-tight">{c.name}</h1>
+      <div className="no-print sticky top-0 z-20 -mx-4 border-b-2 border-[#5b78b0] bg-[#0B1B3A]/95 px-4 py-1 backdrop-blur">
+        <Link href="/" className="inline-flex min-h-11 w-fit items-center font-black underline underline-offset-4">← All chemicals</Link>
+      </div>
+      <h1 style={{ borderBottomColor: w.color }} className="border-b-8 pb-2 text-4xl font-black uppercase leading-none tracking-tight">{c.name}</h1>
       <div className="no-print flex flex-col gap-3 sm:flex-row">
-        <a href={pdf} target="_blank" rel="noopener" className="inline-flex min-h-14 items-center justify-center border-4 border-black bg-[#FFD500] px-6 text-lg font-black uppercase hover:bg-black hover:text-[#FFD500]">Open PDF</a>
+        <a href={pdf} target="_blank" rel="noopener" className="inline-flex min-h-14 items-center justify-center border-4 border-white bg-[#FFD500] px-6 text-lg font-black uppercase text-[#0B1B3A] hover:bg-white">Open PDF</a>
         <PrintPdfButton src={pdf} label="Print" />
         <a href={`${pdf}?download=1`} className="inline-flex min-h-14 items-center justify-center px-4 text-lg font-black underline underline-offset-4">Download PDF</a>
       </div>
-      <section aria-labelledby="summary" className="border-4 border-black bg-white p-4 shadow-[6px_6px_0_#000]">
+      <section aria-labelledby="summary" style={{ borderLeftColor: w.color }} className="border-l-[12px] bg-white p-4 text-[#0B1B3A] shadow-[0_6px_18px_rgba(0,0,0,0.35)]">
         <h2 id="summary" className="mb-3 text-2xl font-black uppercase">Summary</h2>
         <div className="mb-4 flex flex-wrap items-center gap-3"><SignalBadge word={c.signalWord} /></div>
         <ul className="mb-4 flex flex-wrap gap-4" aria-label="GHS pictograms">
@@ -69,7 +73,7 @@ export default async function ChemicalPage({ params }: { params: Promise<{ id: s
       </section>
       <section aria-labelledby="preview" className="no-print hidden lg:block">
         <h2 id="preview" className="mb-2 text-2xl font-black uppercase">PDF preview</h2>
-        <iframe title={`SDS PDF for ${c.name}`} src={pdf} className="h-[80vh] w-full border-4 border-black" />
+        <iframe title={`SDS PDF for ${c.name}`} src={pdf} className="h-[80vh] w-full border-4 border-[#5b78b0] bg-white" />
       </section>
     </div>
   );

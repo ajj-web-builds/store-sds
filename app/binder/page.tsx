@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PrintPdfButton } from "@/components/PrintPdfButton";
+import { BinderIcon } from "@/components/BinderIcon";
 import { getCatalog } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +16,15 @@ export default async function BinderPage() {
         One PDF for health and OSHA inspectors: a cover page with emergency numbers, an alphabetized table of
         contents with page numbers, then the full Safety Data Sheet for every active chemical.
       </p>
-      <p className="border-4 border-black bg-[#FFD500] p-4 text-2xl font-black" data-testid="binder-count">
-        {count} active {count === 1 ? "chemical" : "chemicals"} in this binder
-      </p>
+      <div className="overflow-hidden rounded-lg bg-[#FFD500] text-[#0B1B3A]">
+        <div className="caution-stripe h-3" aria-hidden="true" />
+        <p className="flex items-center gap-3 p-4 text-2xl font-black" data-testid="binder-count">
+          <BinderIcon size={40} />
+          <span>{count} active {count === 1 ? "chemical" : "chemicals"} in this binder</span>
+        </p>
+      </div>
       <div className="flex flex-col gap-3 sm:flex-row">
-        <a href="/api/binder?download=1" className="inline-flex min-h-14 items-center justify-center border-4 border-black bg-[#FFD500] px-6 text-lg font-black uppercase hover:bg-black hover:text-[#FFD500]">Download binder</a>
+        <a href="/api/binder?download=1" className="inline-flex min-h-14 items-center justify-center border-4 border-white bg-[#FFD500] px-6 text-lg font-black uppercase text-[#0B1B3A] hover:bg-white">Download binder</a>
         <PrintPdfButton src="/api/binder" label="Print binder" />
       </div>
       <p className="text-base">Building the binder can take a few seconds. No login is needed.</p>
