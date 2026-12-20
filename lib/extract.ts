@@ -94,26 +94,64 @@ function pictogramsFrom(s2: string): string[] {
   return [...codes].sort();
 }
 
+/** First sentence of a statement body; stops at a period, or at a following label word when no period is printed. */
+function firstSentence(t: string): { head: string; rest: string } {
+  const s = t.replace(/^[\s:–-]+/, "");
+  const stop = /\.(?=\s|$)|\s(?=(?:Pictograms?|Signal word|Precaution\w*|Section)\b)/.exec(s);
+  const end = stop ? stop.index + (stop[0] === "." ? 1 : 0) : s.length;
+  return { head: s.slice(0, end).replace(/\s+/g, " ").trim(), rest: s.slice(end) };
+}
+
+const STATEMENT_START =
+  /^(?:may|cause[sd]?|harmful|toxic|very|fatal|highly|extremely|flammable|combustible|heating|explosive|fire|suspected|suspect|can|contact|contains|corrosive|reacts|in contact|risk)\b/i;
+
 function statementsFrom(s2: string): string[] {
-  const labelM = /hazard statements?/i.exec(s2);
+  const labelM = /hazard\s+statement(?:\(s\)|s)?/i.exec(s2);
   let hs = labelM ? s2.slice(labelM.index + labelM[0].length) : s2;
-  const endM = /precaution/i.exec(hs);
+  const endM = (labelM ? /precaution|pictogram|signal word|other hazards|hazards not otherwise|supplemental|unknown acute/i : /precaution/i).exec(hs);
   if (endM) hs = hs.slice(0, endM.index);
   hs = hs.replace(/^\s*[:\-–]\s*/, "");
+
+  // Code tokens: "(H304)" after its text, or a bare "H304" before its text. Combined "H302+H312" is skipped.
+  const tokens = [...hs.matchAll(/\(\s*H([234]\d{2})\s*\)|(?<![(\w+])H([234]\d{2})\b(?!\s*\)|\s*\+)/g)].map((m) => ({
+    code: m[1] ?? m[2],
+    paren: m[1] !== undefined,
+    start: m.index ?? 0,
+    end: (m.index ?? 0) + m[0].length,
+  }));
   const found = new Map<string, string>();
-  // Style A: "H304 May be fatal ..."
-  for (const m of hs.matchAll(/(?<![(\w+])H([234]\d{2})\b(?!\s*\)|\s*\+)[:\s–-]+([A-Z][^.()]{3,140}?\.?)(?=\s+H[234]\d{2}\b|\s*$|\s+[A-Z][^.]*\(H[234]\d{2}\)|\s+(?:Precaution|Signal|Pictogram)|(?<=\.)\s)/g)) {
-    if (!found.has(m[1])) found.set(m[1], `H${m[1]} ${m[2].trim()}`);
+  let leftover = ""; // text after a bare code's own sentence, available to a following "(Hxxx)"
+  let prevEnd = 0;
+  let prevBare = false;
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.paren) {
+      const raw = prevBare ? leftover : hs.slice(prevEnd, t.start);
+      const chunk = raw.replace(/^[\s.]+/, "").replace(/\s+/g, " ").trim();
+      if (chunk.length >= 4 && chunk.length <= 200 && /^[A-Z]/.test(chunk) && !found.has(t.code)) found.set(t.code, `H${t.code} ${chunk}`);
+      leftover = "";
+      prevBare = false;
+    } else {
+      const next = tokens[i + 1];
+      const body = hs.slice(t.end, next ? next.start : hs.length);
+      const { head, rest } = firstSentence(body);
+      if (head.length >= 4 && head.length <= 160 && /^[A-Z]/.test(head) && !found.has(t.code)) found.set(t.code, `H${t.code} ${head}`);
+      leftover = rest;
+      prevBare = true;
+    }
+    prevEnd = t.end;
   }
-  // Style B: "May be fatal if swallowed and enters airways. (H304)"
-  let last = 0;
-  for (const m of hs.matchAll(/\(\s*H([234]\d{2})\s*\)/g)) {
-    const chunk = hs.slice(last, m.index).replace(/^[\s.]+/, "").replace(/\s+/g, " ").trim();
-    last = m.index + m[0].length;
-    if (chunk.length < 4 || chunk.length > 200 || !/^[A-Z]/.test(chunk)) continue;
-    if (!found.has(m[1])) found.set(m[1], `H${m[1]} ${chunk}`);
+  if (found.size > 0) return [...found.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v).slice(0, 20);
+
+  // No H-codes printed: take the sentences after the "Hazard statement(s)" label (Section 2 only).
+  if (!labelM) return [];
+  const plain: string[] = [];
+  for (const raw of hs.split(/(?<=[.!])\s+(?=[A-Z])/)) {
+    const sentence = raw.replace(/^[\s•*\-–]+/, "").replace(/\s+/g, " ").trim();
+    if (sentence.length < 8 || sentence.length > 160 || !STATEMENT_START.test(sentence)) continue;
+    if (!plain.includes(sentence)) plain.push(sentence);
   }
-  return [...found.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v).slice(0, 20);
+  return plain.slice(0, 20);
 }
 
 const PHONE = String.raw`((?:\+?1[-. ]?)?\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4})`;

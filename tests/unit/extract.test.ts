@@ -118,6 +118,33 @@ describe("extraction accuracy (issue #10)", () => {
     expect(s.hazardStatements).toEqual([]);
   });
 
+  it("AC-4 (item 2): label 'Hazard statement(s):' keeps the first statement", () => {
+    const s = suggestFromText(
+      "Section 2. Hazard identification Signal word: Danger Hazard statement(s): H304 May be fatal if swallowed and enters airways. H317 May cause an allergic skin reaction. Precautionary statement(s): P261 Avoid breathing mist. Section 3. Composition",
+    );
+    expect(s.hazardStatements).toEqual(["H304 May be fatal if swallowed and enters airways.", "H317 May cause an allergic skin reaction."]);
+  });
+
+  it("AC-4 (item 3): statements printed without H-codes are suggested; Section 3 rows are not", () => {
+    const s = suggestFromText(
+      "Section 2. Hazard identification Signal word: Warning Hazard statements: May cause an allergic skin reaction. Causes eye irritation. Precautionary statements: Wear gloves. Section 3. Composition H315 Skin Sens. H317 Orange oil CAS No. 8028-48-6",
+    );
+    expect(s.hazardStatements).toEqual(["May cause an allergic skin reaction.", "Causes eye irritation."]);
+    expect(suggestFromText("Section 2. Hazard identification Hazard statements: Not applicable Section 3. Composition").hazardStatements).toEqual([]);
+  });
+
+  it("AC-4 (item 7): code-first statement with a parenthetical qualifier is kept", () => {
+    const s = suggestFromText("Section 2. Hazard identification Hazard statements: H351 Suspected of causing cancer (inhalation). H315 Causes skin irritation. Section 3. Composition");
+    expect(s.hazardStatements).toEqual(["H315 Causes skin irritation.", "H351 Suspected of causing cancer (inhalation)."]);
+  });
+
+  it("AC-4 (item 7): a trailing code does not pick up an earlier code-first statement", () => {
+    const s = suggestFromText(
+      "Section 2. Hazard identification Hazard statements: H315 Causes skin irritation. May be fatal if swallowed and enters airways. (H304) Section 3. Composition",
+    );
+    expect(s.hazardStatements).toEqual(["H304 May be fatal if swallowed and enters airways.", "H315 Causes skin irritation."]);
+  });
+
   it("AC-9: extraction is pure and touches no storage, so saved chemicals are unchanged", async () => {
     const src = await readFile(path.join(process.cwd(), "lib", "extract.ts"), "utf8");
     expect(src).not.toMatch(/from "@\/lib\/storage|@vercel\/blob|node:fs/);
