@@ -2,6 +2,13 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
+## ADR-0017: Online web-page results are viewable, not addable
+- **Date:** 2026-12-20
+- **Status:** Accepted
+- **Context:** Anthony wants web-page search results viewable with a notice that they are not saved without a PDF upload. Add failed for HTML pages.
+- **Decision:** Result titles link out (`target=_blank`, `rel=noopener noreferrer`). Results the existing `likelyPdf` check does not flag show the notice and no Add button; the server fetch rules are unchanged.
+- **Consequences:** A PDF served from a URL without a `.pdf` ending or `[PDF]` title can be opened, saved and uploaded instead of added directly.
+
 ## ADR-0016: Official GHS pictogram SVG files
 - **Date:** 2026-12-20
 - **Status:** Accepted

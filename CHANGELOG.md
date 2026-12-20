@@ -5,6 +5,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 ## [Unreleased]
 
 ### Added
+- Online results are viewable (issue #18, AC-1 to AC-6): each online result title links to the result in a new tab; a result that is a web page (not a direct PDF) shows a notice that it will not be saved unless a PDF is uploaded, and has no Add button; direct PDF results keep Add. Nothing else changed (ADR-0017).
 - Public search and add (issue #13, AC-1 to AC-9): store users can search stored sheets first, search online, add a found sheet or upload a PDF without signing in (`POST /api/public/lookup`, `POST /api/public/add`). Add-only; an already stored PDF is not added twice; safe fetch, PDF check and 4 MiB limit apply; NFPA and HMIS ratings the auto-fill reads are kept. `/editor` keeps the Google sign-in and stays unlinked (ADR-0015).
 - NFPA and HMIS III ratings (issue #12): chemicals can store them as sold, upload suggests them from the sheet text (as sold over use dilution, chronic `*`, special hazard and word ratings kept, empty when unsure), the editor form has fields for them, and the chemical page shows an NFPA diamond and HMIS bars when any rating is saved. Existing chemicals are unchanged; the binder PDF is unchanged (ADR-0014).
 

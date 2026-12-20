@@ -58,6 +58,17 @@ Tested as "AC-1:" to "AC-9:" in tests/unit/public-add.test.ts and tests/e2e/publ
 | AC-P4-9 | Public search and add keep the safe fetch rules, PDF type check and 4 MiB limit. | P-14 | tests/unit/public-add.test.ts, tests/e2e/public-add.spec.ts |
 | AC-28 | (Issue #15) GHS01 to GHS09 display the official GHS pictograms (white background, red diamond, black symbol) on search cards, the chemical page, the editor pictogram choices and print views. Labels and accessible names are unchanged and which pictograms a chemical shows does not change. The issue's AC-1 to AC-5 are tested as "AC-1:" to "AC-5:". | P-1, P-2 | tests/unit/pictograms.test.ts, tests/e2e/search.spec.ts, tests/e2e/chemical.spec.ts, tests/e2e/editor.spec.ts |
 
+## Phase 5: view online results (issue #18)
+Tested as "P18 AC-n:" in tests/e2e/public-add.spec.ts. IDs are prefixed P5 here.
+| ID | Criterion | Spec ref | Test |
+| --- | --- | --- | --- |
+| AC-P5-1 | Each online result title is a link that opens in a new tab. | P-14 | tests/e2e/public-add.spec.ts |
+| AC-P5-2 | A web-page result shows a notice that it will not be saved unless a PDF is uploaded. | P-14 | tests/e2e/public-add.spec.ts |
+| AC-P5-3 | A direct PDF result can still be added with Add, without signing in. | P-14 | tests/e2e/public-add.spec.ts |
+| AC-P5-4 | Opening or showing a web-page result does not save it (no Add for it). | P-14 | tests/e2e/public-add.spec.ts |
+| AC-P5-5 | Editor sign-in and the unlinked editor are unchanged. | P-8, P-14 | tests/e2e/public-add.spec.ts (P4 tests) |
+| AC-P5-6 | Checks pass; screenshots at 390 and 1280 in docs/screenshots/online-results-*.png. | - | CI |
+
 ## Always-on quality gates (enforced by CI)
 - Lint, typecheck, unit tests and build pass.
 - Lighthouse performance, accessibility and best-practices are 90 or more.

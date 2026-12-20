@@ -77,3 +77,43 @@ test("AC-9: a file that is not a PDF is refused with a plain message", async ({ 
   await page.getByLabel(/Or upload a PDF/).setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("just text") });
   await expect(page.getByTestId("public-add").getByRole("status")).toContainText("not a PDF");
 });
+
+const page1 = { title: "Acme Window Cleaner product page", site: "example.com", url: "https://example.com/products/acme", likelyPdf: false };
+const mockResults = async (page: import("@playwright/test").Page) => {
+  await page.route("**/api/public/lookup", (r) => r.fulfill({ json: { status: "ok", results: [candidate, page1], searchUrl: "https://duckduckgo.com/?q=x" } }));
+  await page.goto("/");
+  await page.getByLabel("Find a chemical").fill("acme window");
+  await page.getByRole("button", { name: /Search online for/ }).click();
+  await expect(page.getByRole("list", { name: "Online results" })).toBeVisible();
+};
+
+test("P18 AC-1: each online result title is a link that opens in a new tab", async ({ page }) => {
+  await mockResults(page);
+  for (const c of [candidate, page1]) {
+    const link = page.getByRole("link", { name: c.title });
+    await expect(link).toHaveAttribute("href", c.url);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", /noopener/);
+  }
+});
+
+test("P18 AC-2: a web-page result shows the not-saved notice; a PDF result does not", async ({ page }) => {
+  await mockResults(page);
+  const items = page.getByRole("list", { name: "Online results" }).getByRole("listitem");
+  await expect(items.nth(1).getByTestId("web-page-notice")).toContainText("will not be saved to the database unless a PDF is uploaded");
+  await expect(items.nth(0).getByTestId("web-page-notice")).toHaveCount(0);
+});
+
+test("P18 AC-3, AC-4: PDF result keeps Add; a web-page result has no Add and saves nothing", async ({ page }) => {
+  let adds = 0;
+  await page.route("**/api/public/add", (r) => {
+    adds++;
+    return r.fulfill({ json: { status: "added", id: "acme-window-cleaner", name: "Acme Window Cleaner" } });
+  });
+  await mockResults(page);
+  await expect(page.getByRole("button", { name: /Add Acme Window Cleaner Product page/i })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Add/ })).toHaveCount(1);
+  await page.getByRole("button", { name: /^Add/ }).click();
+  await expect(page.getByTestId("public-add").getByRole("status")).toContainText("Added");
+  expect(adds).toBe(1);
+});
