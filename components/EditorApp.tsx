@@ -46,9 +46,9 @@ type GoogleId = {
   renderButton(el: HTMLElement, o: { theme: string; size: string; text: string }): void;
 };
 
-const btn = "min-h-11 border-4 border-black px-4 font-black uppercase bg-white hover:bg-[#FFD500]";
-const primary = "min-h-11 border-4 border-black bg-black px-5 font-black uppercase text-[#FFD500]";
-const input = "min-h-11 w-full border-4 border-black bg-white px-3 text-base";
+const btn = "t-lift min-h-11 border-4 border-white px-4 font-black uppercase bg-white text-[#0B1B3A] hover:bg-[#FFD500]";
+const primary = "t-lift min-h-11 border-4 border-white bg-[#FFD500] px-5 font-black uppercase text-[#0B1B3A]";
+const input = "min-h-11 w-full border-4 border-[#5b78b0] bg-white px-3 text-base text-[#0B1B3A]";
 
 export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: boolean }) {
   const [token, setToken] = useState<string | null>(null);
@@ -249,7 +249,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-labelledby="signin" className="flex flex-col gap-3 border-4 border-black p-4">
+      <section aria-labelledby="signin" className="flex flex-col gap-3 border-4 border-[#5b78b0] p-4">
         <h2 id="signin" className="text-2xl font-black uppercase">Sign in</h2>
         {signedIn ? (
           <p>Signed in as an editor.</p>
@@ -267,7 +267,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
 
       <div aria-live="polite" role="status">
         {message && (
-          <p className={`border-4 p-3 font-bold ${message.kind === "error" ? "border-red-700 bg-red-50 text-red-900" : "border-black bg-[#FFD500]"}`}>
+          <p className={`border-4 p-3 font-bold ${message.kind === "error" ? "border-red-700 bg-red-50 text-red-900" : "border-[#5b78b0] bg-[#FFD500]"}`}>
             {message.text}
           </p>
         )}
@@ -275,7 +275,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
 
       {signedIn && (
         <>
-          <section aria-labelledby="upload" className="flex flex-col gap-3 border-4 border-black p-4">
+          <section aria-labelledby="upload" className="flex flex-col gap-3 border-4 border-[#5b78b0] p-4">
             <h2 id="upload" className="text-2xl font-black uppercase">Add a Safety Data Sheet</h2>
             <label htmlFor="pdf" className="font-black uppercase">PDF file (4 MB or smaller)</label>
             <input
@@ -284,7 +284,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
             />
           </section>
 
-          <section aria-labelledby="web" className="flex flex-col gap-4 border-4 border-black p-4">
+          <section aria-labelledby="web" className="flex flex-col gap-4 border-4 border-[#5b78b0] p-4">
             <h2 id="web" className="text-2xl font-black uppercase">Find or import from the web</h2>
             <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void lookup(); }}>
               <label htmlFor="lookup-q" className="font-black uppercase">Search the web for</label>
@@ -296,10 +296,10 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
             {lookupState?.status === "ok" && (
               <ul aria-label="Search results" className="flex flex-col gap-2">
                 {lookupState.results.map((r) => (
-                  <li key={r.url} className="flex flex-col gap-2 border-2 border-black p-3 sm:flex-row sm:items-center sm:justify-between">
+                  <li key={r.url} className="flex flex-col gap-2 border-2 border-[#5b78b0] p-3 sm:flex-row sm:items-center sm:justify-between">
                     <span className="break-words">
                       <span className="font-black">{r.title}</span>
-                      <span className="block text-sm">{r.site}{r.likelyPdf && <strong className="ml-2 border-2 border-black px-1 uppercase">PDF</strong>}</span>
+                      <span className="block text-sm">{r.site}{r.likelyPdf && <strong className="ml-2 border-2 border-[#5b78b0] px-1 uppercase">PDF</strong>}</span>
                     </span>
                     <button type="button" className={btn} disabled={busy || !r.url.startsWith("https://")} onClick={() => void importFrom(r.url)}>
                       Import<span className="sr-only"> {r.title}</span>
@@ -309,7 +309,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
               </ul>
             )}
             {lookupState?.status === "unavailable" && (
-              <p role="alert" className="border-4 border-black bg-[#FFD500] p-3 font-bold">
+              <p role="alert" className="border-4 border-white bg-[#FFD500] p-3 font-bold text-[#0B1B3A]">
                 {lookupNotice[lookupState.reason] ?? lookupNotice.error} Paste a link to the PDF below, or use{" "}
                 <a className="inline-flex min-h-11 items-center underline" href={lookupState.searchUrl} target="_blank" rel="noopener noreferrer">Open web search</a>{" "}
                 to search in your own browser and copy the PDF link.
@@ -326,7 +326,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
 
           {draft && (
             <form
-              aria-labelledby="review" className="flex flex-col gap-4 border-4 border-black bg-[#FFD500]/30 p-4"
+              aria-labelledby="review" className="flex flex-col gap-4 border-4 border-[#FFD500] bg-[#142B55] p-4"
               onSubmit={(e) => { e.preventDefault(); void save(); }}
             >
               <h2 id="review" className="text-2xl font-black uppercase">{draft.id ? "Edit details" : "Review details"}</h2>
@@ -335,7 +335,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
                   <a className={`${btn} inline-flex items-center justify-center`} href={previewUrl} target="_blank" rel="noopener noreferrer">
                     Open PDF preview
                   </a>
-                  <iframe title="PDF preview" src={previewUrl} className="hidden h-[480px] w-full border-4 border-black bg-white md:block" />
+                  <iframe title="PDF preview" src={previewUrl} className="hidden h-[480px] w-full border-4 border-[#5b78b0] bg-white md:block" />
                 </div>
               )}
               {field("name", "Product name")}
@@ -356,7 +356,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
                 <legend className="font-black uppercase">Pictograms</legend>
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(PICTOGRAMS).map(([code, p]) => (
-                    <label key={code} className="inline-flex min-h-11 items-center gap-2 border-2 border-black bg-white px-3">
+                    <label key={code} className="inline-flex min-h-11 items-center gap-2 border-2 border-[#5b78b0] bg-white px-3 text-[#0B1B3A]">
                       <input
                         type="checkbox" className="size-5" checked={draft.form.pictograms.includes(code)}
                         onChange={(e) => set("pictograms", e.target.checked ? [...draft.form.pictograms, code] : draft.form.pictograms.filter((x) => x !== code))}
@@ -378,7 +378,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
             </form>
           )}
 
-          <form aria-labelledby="settings-h" className="flex flex-col gap-3 border-4 border-black p-4" onSubmit={(e) => { e.preventDefault(); void saveSettings(); }}>
+          <form aria-labelledby="settings-h" className="flex flex-col gap-3 border-4 border-[#5b78b0] p-4" onSubmit={(e) => { e.preventDefault(); void saveSettings(); }}>
             <h2 id="settings-h" className="text-2xl font-black uppercase">Binder settings</h2>
             <div className="flex flex-col gap-1">
               <label htmlFor="s-name" className="font-black uppercase">Store name</label>
@@ -387,7 +387,7 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
             <fieldset className="flex flex-col gap-3">
               <legend className="font-black uppercase">Emergency numbers</legend>
               {settings.emergencyNumbers.map((n, i) => (
-                <div key={i} className="flex flex-col gap-2 border-2 border-black p-2 sm:flex-row sm:items-end">
+                <div key={i} className="flex flex-col gap-2 border-2 border-[#5b78b0] p-2 sm:flex-row sm:items-end">
                   <div className="flex flex-1 flex-col gap-1">
                     <label htmlFor={`en-l-${i}`} className="font-bold">Emergency number {i + 1} name</label>
                     <input id={`en-l-${i}`} className={input} maxLength={60} value={n.label} onChange={(e) => setNumber(i, "label", e.target.value)} />
@@ -412,9 +412,9 @@ export function EditorApp({ clientId, testAuth }: { clientId: string; testAuth: 
             <h2 id="list" className="text-2xl font-black uppercase">All chemicals</h2>
             <ul className="flex flex-col gap-2">
               {chemicals.map((c) => (
-                <li key={c.id} data-testid={`row-${c.id}`} className="flex flex-wrap items-center justify-between gap-2 border-4 border-black p-3">
+                <li key={c.id} data-testid={`row-${c.id}`} className="flex flex-wrap items-center justify-between gap-2 border-4 border-[#5b78b0] p-3">
                   <span className="font-black">
-                    {c.name} {c.status === "archived" && <span className="ml-2 border-2 border-black px-2 text-sm uppercase">Archived</span>}
+                    {c.name} {c.status === "archived" && <span className="ml-2 border-2 border-[#5b78b0] px-2 text-sm uppercase">Archived</span>}
                   </span>
                   <span className="flex gap-2">
                     <button type="button" className={btn} disabled={busy} onClick={() => setDraft({ id: c.id, pdfKey: c.pdfKey, pdfSha256: c.pdfSha256, sourceUrl: c.sourceUrl, form: toForm(c) })}>
