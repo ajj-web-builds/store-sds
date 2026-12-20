@@ -2,6 +2,13 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
+## ADR-0012: Navy + 16-section color wheel theme
+- **Date:** 2026-12-20
+- **Status:** Proposed (preview on branch `sds-theme`, awaiting Anthony's approval)
+- **Context:** Issue #6 asks for a more enjoyable, phone-first look based on a 16-wedge SDS section color wheel on navy.
+- **Decision:** Palette defined once in `lib/theme.ts` (also used by the binder PDF); navy page background, white content cards with dark text, wheel colors for category chips and card edges (assigned from the vivid wedges only, never gray, with fixed colors for the sample categories and a deterministic hash for others), light wedges use `#0B1B3A` text and dark wedges white. Caution stripes and the binder icon are CSS/inline SVG. No new dependencies, fonts or images. A decorative wheel SVG was not added (D-AC-8): the PDF cover wheel strip serves as the legend.
+- **Consequences:** Hazard meaning stays in text (DANGER/WARNING badges), never color alone. Changing the palette means editing `lib/theme.ts` only.
+
 ## ADR-0011: Phase 3 web import, lookup and QR codes
 - **Date:** 2026-12-19
 - **Status:** Accepted
@@ -64,13 +71,6 @@ ADR style. Add newest at the top. Every new dependency needs an entry.
 - **Context:** In the first todo-pilot run, @claude built the change but its push failed with 403 because the workflow token was read-only.
 - **Decision:** The Claude job gets contents, pull-requests and issues write so the builder can push branches and open PRs. It still runs only for OWNER, MEMBER or COLLABORATOR mentions, and merging stays human-only (Forge reviews, Anthony approves go-live).
 - **Consequences:** Builders can push branches but are still barred from pushing to or merging main by AGENTS.md and process.
-
-## ADR-0003: Navy + 16-section color wheel theme
-- **Date:** 2026-12-20
-- **Status:** Proposed (preview on branch `sds-theme`, awaiting Anthony's approval)
-- **Context:** Issue #6 asks for a more enjoyable, phone-first look based on a 16-wedge SDS section color wheel on navy.
-- **Decision:** Palette defined once in `lib/theme.ts` (also used by the binder PDF); navy page background, white content cards with dark text, wheel colors for category chips and card edges (assigned by a deterministic hash of the category name), light wedges use `#0B1B3A` text and dark wedges white. Caution stripes and the binder icon are CSS/inline SVG. No new dependencies, fonts or images. A decorative wheel SVG was not added (D-AC-8): the PDF cover wheel strip serves as the legend.
-- **Consequences:** Hazard meaning stays in text (DANGER/WARNING badges), never color alone. Changing the palette means editing `lib/theme.ts` only.
 
 ## ADR-0002: Run the gitleaks binary instead of the gitleaks action
 - **Date:** 2026-12-14

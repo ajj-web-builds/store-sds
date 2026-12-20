@@ -30,7 +30,23 @@ function hash(s: string): number {
   return h;
 }
 
-/** Deterministic wedge for a category name. */
+/** Vivid wedges used for categories (cyan, sky, lavender, pink, magenta, coral, orange, yellow, olive, teal). Never the gray/slate or beige wedges. */
+export const CATEGORY_WEDGES: readonly number[] = [1, 2, 3, 4, 5, 6, 8, 9, 11, 16];
+
+/** Fixed colors for the sample categories so every chip is distinct. */
+const KNOWN: Record<string, number> = {
+  cleaning: 1,
+  sanitizer: 5,
+  kitchen: 9,
+  "floor care": 3,
+  "fuel and gas": 8,
+  maintenance: 2,
+  hygiene: 4,
+};
+
+/** Deterministic vivid wedge for a category name. */
 export function wedgeFor(category: string): Wedge {
-  return WEDGES[hash(category.trim().toLowerCase()) % WEDGES.length];
+  const key = category.trim().toLowerCase();
+  const n = KNOWN[key] ?? CATEGORY_WEDGES[hash(key) % CATEGORY_WEDGES.length];
+  return WEDGES[n - 1];
 }
