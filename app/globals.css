@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #0a0a0a;
+  --background: #0b1b3a;
+  --foreground: #f1f5ff;
+  --surface: #142b55;
+  --surface-border: #5b78b0;
+  --binder: #ffd500;
 }
 
 @theme inline {
@@ -11,17 +14,32 @@
 }
 
 body {
-  background: var(--background);
+  background: radial-gradient(ellipse at top, #142b55 0%, #0b1b3a 55%) fixed, #0b1b3a;
   color: var(--foreground);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 :focus-visible {
-  outline: 4px solid #0a0a0a;
+  outline: 4px solid #ffffff;
   outline-offset: 2px;
-  box-shadow: 0 0 0 7px #ffd500;
+  box-shadow: 0 0 0 7px #0b1b3a;
+}
+
+.hero-glow { background: radial-gradient(ellipse 60% 90% at 30% 50%, rgba(255,213,0,0.22), rgba(56,189,248,0.10) 55%, transparent 75%); }
+
+.caution-stripe {
+  background: repeating-linear-gradient(-45deg, #dc2626 0 12px, #ffffff 12px 24px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .t-lift { transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease; }
+  .t-lift:hover { transform: translateY(-2px); }
+  .card-glow:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(0,0,0,0.5), 0 0 0 3px #ffd500; }
+  .card-glow:active { transform: translateY(-1px); }
 }
 
 @media print {
+  .caution-stripe { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   header, footer, .no-print { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
 }

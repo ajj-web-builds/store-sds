@@ -1,6 +1,6 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 import { describe, expect, it } from "vitest";
-import { buildBinder } from "@/lib/binder";
+import { buildBinder, COVER_ART_X, COVER_NAME_MAX_WIDTH, TOC_CATEGORY_MAX_WIDTH, coverSiteName } from "@/lib/binder";
 import { getCatalog, getPdf, samplesAdapter } from "@/lib/storage";
 
 describe("binder", () => {
@@ -54,5 +54,20 @@ describe("binder", () => {
     const { toc, skipped } = await buildBinder(catalog, async (c) => (c.id === catalog.chemicals[2].id ? null : getPdf(c, samplesAdapter())));
     expect(skipped).toEqual([catalog.chemicals[2].id]);
     expect(toc.length).toBe(catalog.chemicals.length - 1);
+  });
+
+  it("D-AC-9: a long store name ends before the cover binder art", async () => {
+    const doc = await PDFDocument.create();
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const shown = coverSiteName("Extraordinarily Long Store Name & Family Restaurant Supply Company Incorporated", bold);
+    expect(shown.endsWith(".")).toBe(true);
+    expect(48 + bold.widthOfTextAtSize(shown, 22)).toBeLessThan(COVER_ART_X);
+    expect(COVER_NAME_MAX_WIDTH).toBeGreaterThan(300);
+  });
+
+  it("D-AC-9: TOC category column ends before the page-number column", () => {
+    const start = 48 + 400;
+    const pageCol = 612 - 48 - 28;
+    expect(start + TOC_CATEGORY_MAX_WIDTH).toBeLessThan(pageCol);
   });
 });
