@@ -83,3 +83,15 @@ test("D-AC-4: hero keeps search above the fold at 390px and cards have a categor
   expect(box!.y + box!.height).toBeLessThan(844);
   await expect(page.getByTestId("card-band").first()).toBeVisible();
 });
+
+test("D-AC-4: at 390px at least 4 category chips share the first row and each is 36px+ tall", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const chips = page.getByRole("group", { name: "Filter by category" }).getByRole("button");
+  const boxes = [];
+  for (let i = 0; i < (await chips.count()); i++) boxes.push((await chips.nth(i).boundingBox())!);
+  const firstRowTop = Math.min(...boxes.map((b) => b.y));
+  expect(boxes.filter((b) => Math.abs(b.y - firstRowTop) < 4).length).toBeGreaterThanOrEqual(4);
+  for (const b of boxes) expect(b.height).toBeGreaterThanOrEqual(36);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

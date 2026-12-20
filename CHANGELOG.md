@@ -5,6 +5,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 ## [Unreleased]
 
 ### Fixed
+- Compact category chips on home (4 per row at 390px, 44px tall, white ring when selected); category lookup no longer breaks on names like `constructor`/`__proto__`; editor success message uses dark text on yellow; PDF cover site name stops before the binder art; PDF table-of-contents category column no longer overlaps page numbers.
 - Claude workflow: gave the job token write access to contents, pull requests and issues so @claude can push its branch and open a PR; merging stays human-only.
 
 ### Added
