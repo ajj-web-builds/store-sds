@@ -74,7 +74,7 @@ export default async function ChemicalPage({ params }: { params: Promise<{ id: s
         <p>{c.firstAid || "Not listed"}</p>
         <h3 className="mt-4 text-xl font-black uppercase">Emergency numbers · {siteName}</h3>
         <ul data-testid="emergency-numbers">
-          {emergencyNumbers.length ? emergencyNumbers.map((n) => <li key={`${n.label}-${n.phone}`}>{n.label}: {n.phone}</li>) : <li>None listed</li>}
+          {emergencyNumbers.length ? emergencyNumbers.map((n) => <li key={`${n.label}-${n.phone}`}>{n.label}: <span className="whitespace-nowrap">{n.phone}</span></li>) : <li>None listed</li>}
         </ul>
         </div>
       </section>

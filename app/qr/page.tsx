@@ -38,7 +38,7 @@ export default async function QrPoster() {
         <section aria-labelledby="emerg" style={{ borderLeftColor: WEDGES[5].color }} className="w-full border-l-[12px] bg-white p-4 text-left text-[#0B1B3A]">
           <h2 id="emerg" className="mb-2 text-2xl font-black uppercase">Emergency numbers</h2>
           <ul className="space-y-1 text-lg font-bold">
-            {emergencyNumbers.map((n) => <li key={`${n.label}-${n.phone}`}>{n.label}: {n.phone}</li>)}
+            {emergencyNumbers.map((n) => <li key={`${n.label}-${n.phone}`}>{n.label}: <span className="whitespace-nowrap">{n.phone}</span></li>)}
           </ul>
         </section>
       )}
