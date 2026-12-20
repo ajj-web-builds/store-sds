@@ -25,6 +25,8 @@ body {
   box-shadow: 0 0 0 7px #0b1b3a;
 }
 
+.hero-glow { background: radial-gradient(ellipse 60% 90% at 30% 50%, rgba(255,213,0,0.22), rgba(56,189,248,0.10) 55%, transparent 75%); }
+
 .caution-stripe {
   background: repeating-linear-gradient(-45deg, #dc2626 0 12px, #ffffff 12px 24px);
 }
