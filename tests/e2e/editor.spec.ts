@@ -279,3 +279,14 @@ test("AC-1 AC-2 AC-3 AC-6: home emergency numbers each sit on their own line at 
     await save(0);
   }
 });
+
+test("AC-3: the editor pictogram choices show the official symbols", async ({ page }) => {
+  await page.goto("/editor");
+  await page.getByRole("button", { name: "Test sign-in" }).click();
+  await page.getByLabel(/PDF file/).setInputFiles(SAMPLE_PDF);
+  await expect(page.getByLabel("Product name")).toHaveValue("Sample Bleach Sanitizer");
+  const group = page.getByRole("group", { name: "Pictograms" });
+  await expect(group.getByRole("checkbox")).toHaveCount(9);
+  await expect(group.locator('img[src="/pictograms/ghs05.svg"]')).toBeVisible();
+  await expect(group.getByLabel("Corrosive")).toBeChecked();
+});

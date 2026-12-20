@@ -5,11 +5,12 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 ## [Unreleased]
 
 ### Added
-- Online results are viewable (issue #18, AC-1 to AC-6): each online result title links to the result in a new tab; a result that is a web page (not a direct PDF) shows a notice that it will not be saved unless a PDF is uploaded, and has no Add button; direct PDF results keep Add. Nothing else changed (ADR-0016).
+- Online results are viewable (issue #18, AC-1 to AC-6): each online result title links to the result in a new tab; a result that is a web page (not a direct PDF) shows a notice that it will not be saved unless a PDF is uploaded, and has no Add button; direct PDF results keep Add. Nothing else changed (ADR-0017).
 - Public search and add (issue #13, AC-1 to AC-9): store users can search stored sheets first, search online, add a found sheet or upload a PDF without signing in (`POST /api/public/lookup`, `POST /api/public/add`). Add-only; an already stored PDF is not added twice; safe fetch, PDF check and 4 MiB limit apply; NFPA and HMIS ratings the auto-fill reads are kept. `/editor` keeps the Google sign-in and stays unlinked (ADR-0015).
 - NFPA and HMIS III ratings (issue #12): chemicals can store them as sold, upload suggests them from the sheet text (as sold over use dilution, chronic `*`, special hazard and word ratings kept, empty when unsure), the editor form has fields for them, and the chemical page shows an NFPA diamond and HMIS bars when any rating is saved. Existing chemicals are unchanged; the binder PDF is unchanged (ADR-0014).
 
 ### Changed
+- Official GHS pictograms (issue #15, AC-1 to AC-6): GHS01 to GHS09 now use the standard UN artwork (white, red diamond, black symbol) instead of simplified drawings, on search cards, the chemical page, the editor pictogram choices and print views. Labels, accessible names and which pictograms a chemical shows are unchanged (ADR-0016).
 - Home page emergency numbers (issue #8): "Emergency:" label then one number per line (no " · "); phone numbers never break across lines (also on the chemical page and QR poster). Binder cover already used one row per number.
 - Muted the 16 wheel colors by about 10% saturation in `lib/theme.ts` (carries to chips, card bands and edges, detail bars, hero ring and PDF strips/ticks); QR poster accents now come from the palette. Navy, caution stripe and binder yellow unchanged; wedge text colors re-checked for AA (ADR-0012).
 

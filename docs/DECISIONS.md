@@ -2,12 +2,19 @@
 
 ADR style. Add newest at the top. Every new dependency needs an entry.
 
-## ADR-0016: Online web-page results are viewable, not addable
+## ADR-0017: Online web-page results are viewable, not addable
 - **Date:** 2026-12-20
 - **Status:** Accepted
 - **Context:** Anthony wants web-page search results viewable with a notice that they are not saved without a PDF upload. Add failed for HTML pages.
 - **Decision:** Result titles link out (`target=_blank`, `rel=noopener noreferrer`). Results the existing `likelyPdf` check does not flag show the notice and no Add button; the server fetch rules are unchanged.
 - **Consequences:** A PDF served from a URL without a `.pdf` ending or `[PDF]` title can be opened, saved and uploaded instead of added directly.
+
+## ADR-0016: Official GHS pictogram SVG files
+- **Date:** 2026-12-20
+- **Status:** Accepted
+- **Context:** The hand-drawn glyphs in `components/Pictogram.tsx` did not match the pictograms printed on SDS sheets (issue #15).
+- **Decision:** Ship the standard UN GHS pictograms GHS01 to GHS09 as static SVG files in `public/pictograms/ghsNN.svg` (taken from the Wikimedia Commons `GHS-pictogram-*` files, which reproduce the UN artwork), shown with a plain `<img>`. No new npm dependency. Labels, accessible names and pictogram selection are unchanged. The editor pictogram checkboxes now also show the symbol (decorative, the label text names it).
+- **Consequences:** CSP `img-src 'self'` already allows them. To update artwork, replace the file with the same name.
 
 ## ADR-0015: Public add-only routes next to the editor sign-in
 - **Date:** 2026-12-20
