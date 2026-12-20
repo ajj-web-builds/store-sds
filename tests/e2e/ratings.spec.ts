@@ -59,3 +59,20 @@ test("AC-9: suggested ratings from an upload fill the review form", async ({ pag
   await expect(page.getByLabel("NFPA special hazard", { exact: true })).toHaveValue("OX");
   await expect(page.getByLabel("HMIS PPE", { exact: true })).toHaveValue("B");
 });
+
+for (const width of [390, 320]) {
+  test(`AC-8: every rating value is fully visible at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/chemicals/sample-hand-soap");
+    const block = page.getByTestId("ratings");
+    await expect(block).toContainText("Non-flammable");
+    const clipped = await block.evaluate((el) => {
+      const right = document.documentElement.clientWidth;
+      return [...el.querySelectorAll("dd")]
+        .filter((d) => d.getBoundingClientRect().right > right + 0.5 || d.scrollWidth > d.clientWidth + 1)
+        .map((d) => d.textContent);
+    });
+    expect(clipped).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}

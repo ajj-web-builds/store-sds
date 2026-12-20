@@ -51,15 +51,15 @@ export function RatingsBlock({ ratings }: { ratings?: Ratings }) {
       <h3 id="ratings-h" className="text-xl font-black uppercase">NFPA and HMIS III ratings</h3>
       <p className="text-sm">As sold, from the safety data sheet. 0 is least hazard, 4 is most.</p>
       <div className="mt-3 flex min-w-0 flex-col gap-6 sm:flex-row sm:flex-wrap">
-        <div className="flex min-w-0 items-center gap-4">
+        <div className="flex w-full min-w-0 flex-col items-start gap-3 min-[480px]:w-auto min-[480px]:flex-row min-[480px]:items-center min-[480px]:gap-4">
           <Diamond nfpa={nfpa} />
-          <div className="min-w-0">
+          <div className="w-full min-w-0">
             <h4 className="font-black uppercase">NFPA 704</h4>
-            <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1">
+            <dl className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
               {NFPA_ROWS.map(([k, label, color]) => (
                 <div key={k} className="contents">
                   <dt className="flex items-center gap-2"><Swatch color={color} />{label}</dt>
-                  <dd className="break-words font-black">{nfpa[k] || "Not listed"}</dd>
+                  <dd className="min-w-0 break-words font-black">{nfpa[k] || "Not listed"}</dd>
                 </div>
               ))}
             </dl>
