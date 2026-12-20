@@ -1,3 +1,5 @@
+import type { Ratings } from "@/lib/ratings";
+
 export type SignalWord = "DANGER" | "WARNING" | "NONE" | null;
 
 export type Chemical = {
@@ -14,6 +16,8 @@ export type Chemical = {
   firstAid: string;
   emergencyPhone: string;
   ppe: string;
+  /** NFPA and HMIS ratings as sold. Absent on records saved before issue #12. */
+  ratings?: Ratings;
   pdfKey: string;
   pdfSha256: string;
   source: "sample" | "upload" | "web";

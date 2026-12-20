@@ -1,3 +1,4 @@
+import { parseRatings } from "@/lib/ratings";
 import { slugify } from "@/lib/upload";
 import type { Catalog, Chemical, SignalWord } from "@/lib/types";
 
@@ -16,6 +17,7 @@ export type ChemicalInput = Pick<
   | "firstAid"
   | "emergencyPhone"
   | "ppe"
+  | "ratings"
 >;
 
 export class CatalogError extends Error {
@@ -56,6 +58,7 @@ export function parseChemicalInput(raw: unknown): ChemicalInput {
     firstAid: text(r.firstAid, 1000),
     emergencyPhone: text(r.emergencyPhone, 40),
     ppe: text(r.ppe, 500),
+    ratings: parseRatings(r.ratings),
   };
 }
 
