@@ -15,9 +15,9 @@
     "samples": "node scripts/generate-samples.mjs"
   },
   "dependencies": {
-    "@vercel/blob": "^3.0.0",
+    "@vercel/blob": "^3.0.1",
     "jose": "^6.3.1",
-    "next": "16.5.1",
+    "next": "16.5.3",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4",
@@ -26,16 +26,16 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@lhci/cli": "^0.17.0",
-    "@playwright/test": "^1.66.0",
-    "@tailwindcss/turbopack": "4.3.3",
+    "@lhci/cli": "^0.18.0",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "^22.20.8",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
-    "eslint-config-next": "16.5.1",
-    "tailwindcss": "4.3.3",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.5",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
